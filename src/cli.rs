@@ -14,7 +14,7 @@ pub struct Args {
     #[arg(short = 'n', long)]
     pub no_color: bool,
 
-    /// Show transliteration and English translation below the Arabic.
+    /// Also show the transliteration above the English meaning (in --style minimal: show transliteration and English).
     #[arg(short = 't', long)]
     pub translation: bool,
 

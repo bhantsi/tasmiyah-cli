@@ -10,7 +10,7 @@
 //!   <braille art rows, each centered horizontally>
 //!   <blank line>
 //!   <transliteration, centered>   (only if --translation)
-//!   <English, centered>           (only if --translation)
+//!   <English, centered>
 //! ```
 //!
 //! The largest art size that fits the terminal width and height is used.
@@ -69,12 +69,12 @@ pub(super) fn render<W: Write>(
     let (cols, _) = resolved_term_size();
     let rows = vertical_rows();
 
-    // Text lines under the art (transliteration + English only with `-t`).
+    // Text lines under the art: English always, transliteration above it with `-t`.
     let mut below: Vec<(&str, Color)> = Vec::with_capacity(2);
     if args.translation {
         below.push((phrase.translit, theme.translit));
-        below.push((phrase.english, theme.english));
     }
+    below.push((phrase.english, theme.english));
 
     let art = pick_art(phrase_index, cols, rows, below.len());
 

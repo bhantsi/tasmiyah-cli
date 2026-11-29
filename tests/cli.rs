@@ -766,3 +766,45 @@ fn arabic_flag_accepted_after_doctor() {
     assert_eq!(code, 0);
     assert!(out.contains("try --arabic shaped"), "{out}");
 }
+
+const ENGLISH: &str = "In the name of Allah, the Most Gracious, the Most Merciful";
+
+#[test]
+fn english_shows_by_default_centered() {
+    let (stdout, _stderr, code) = run(&[]);
+    assert_eq!(code, 0);
+    assert!(stdout.contains(ENGLISH), "english missing:\n{stdout}");
+    assert!(!stdout.contains("Bismillāh"), "translit shown:\n{stdout}");
+}
+
+#[test]
+fn english_shows_by_default_classic() {
+    let (stdout, _stderr, code) = run(&["--style", "classic"]);
+    assert_eq!(code, 0);
+    assert!(stdout.contains(ENGLISH), "english missing:\n{stdout}");
+    assert!(!stdout.contains("Bismillāh"), "translit shown:\n{stdout}");
+}
+
+#[test]
+fn translation_flag_adds_transliteration() {
+    let (stdout, _stderr, code) = run(&["-t"]);
+    assert_eq!(code, 0);
+    let lines: Vec<&str> = stdout.lines().collect();
+    let t = lines
+        .iter()
+        .position(|l| l.contains("Bismillāh ir-Raḥmān ir-Raḥīm"))
+        .unwrap_or_else(|| panic!("translit missing:\n{stdout}"));
+    let e = lines
+        .iter()
+        .position(|l| l.contains(ENGLISH))
+        .unwrap_or_else(|| panic!("english missing:\n{stdout}"));
+    assert!(t < e, "translit must precede english:\n{stdout}");
+}
+
+#[test]
+fn minimal_default_is_arabic_only() {
+    let (stdout, _stderr, code) = run(&["--style", "minimal"]);
+    assert_eq!(code, 0);
+    let n = stdout.lines().filter(|l| !l.trim().is_empty()).count();
+    assert_eq!(n, 1, "minimal default should be 1 line:\n{stdout}");
+}

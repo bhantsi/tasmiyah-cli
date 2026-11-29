@@ -46,11 +46,11 @@ pub(super) fn render<W: Write>(
             text: phrase.translit,
             color: theme.translit,
         });
-        lines.push(Line {
-            text: phrase.english,
-            color: theme.english,
-        });
     }
+    lines.push(Line {
+        text: phrase.english,
+        color: theme.english,
+    });
 
     let inner_width = inner_width(&lines, font);
 
