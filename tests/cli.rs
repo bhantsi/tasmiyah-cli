@@ -30,6 +30,8 @@ fn bin() -> Command {
         "TASMIYAH_STYLE",
         "TASMIYAH_THEME",
         "TASMIYAH_FONT",
+        "TASMIYAH_COLS",
+        "TASMIYAH_ROWS",
     ] {
         cmd.env_remove(k);
     }
@@ -709,6 +711,24 @@ fn classic_box_fits_shaped_line() {
         .collect();
     assert_eq!(widths.len(), 1, "box rows differ in width:\n{out}");
     assert!(has_presentation_forms(&out), "{out}");
+}
+
+#[test]
+fn classic_box_rows_match_when_a_line_fills_the_box() {
+    // At 60 cols with the Standard font, the Basmala's English line (58
+    // wide) fills the box exactly; its row must not get extra padding that
+    // breaks the border. (`--font standard`: Nerd Font slack widens the box.)
+    let (out, _e, code) = run_with_env(
+        &["--style", "classic", "--font", "standard"],
+        &[("TASMIYAH_COLS", "60")],
+    );
+    assert_eq!(code, 0);
+    let widths: std::collections::BTreeSet<usize> = out.lines().map(display_width).collect();
+    assert_eq!(widths.len(), 1, "box rows differ in width:\n{out}");
+    assert!(
+        widths.iter().all(|&w| w <= 60),
+        "box wider than terminal:\n{out}"
+    );
 }
 
 #[test]

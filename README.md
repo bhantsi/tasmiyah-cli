@@ -10,7 +10,7 @@
 [![Crates.io](https://img.shields.io/crates/v/tasmiyah-cli.svg)](https://crates.io/crates/tasmiyah-cli)
 
 <p align="center">
-  <img src="docs/assets/demo.png" alt="tasmiyah-cli output: the Basmala drawn large in Arabic as gold braille-dot art, with its English meaning underneath" width="720">
+  <img src="docs/assets/demo.png" alt="tasmiyah-cli output from an earlier version: a centered BISMILLAH ASCII banner with the Basmala in Arabic, its transliteration, and English translation" width="720">
 </p>
 
 ---
