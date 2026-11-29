@@ -37,7 +37,10 @@ const NERD_FONT_SLACK: usize = 1;
 
 /// Whether the terminal can be expected to draw braille patterns.
 fn braille_ok() -> bool {
-    !matches!(std::env::var("TERM").as_deref(), Ok("dumb") | Ok("linux"))
+    match std::env::var("TERM") {
+        Ok(t) => t != "dumb" && !t.starts_with("linux"),
+        Err(_) => true,
+    }
 }
 
 /// Largest art for `phrase_index` that fits `cols` and, when known, `rows`

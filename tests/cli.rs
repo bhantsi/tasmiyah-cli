@@ -271,19 +271,30 @@ fn wide_terminal_shows_braille_art() {
     );
 }
 
+/// Widest braille line, ignoring centering padding.
+fn art_width(s: &str) -> usize {
+    s.lines()
+        .filter(|l| has_braille(l))
+        .map(|l| display_width(l.trim()))
+        .max()
+        .unwrap_or(0)
+}
+
 #[test]
 fn art_fits_exact_width() {
-    let (big, _e, _c) = run_with_env(
-        &["--style", "centered", "--phrase", "0"],
-        &[("TASMIYAH_COLS", "400")],
-    );
-    let w = big.lines().map(display_width).max().unwrap();
-    let (out, _e, _c) = run_with_env(
-        &["--style", "centered", "--phrase", "0"],
-        &[("TASMIYAH_COLS", &w.to_string())],
-    );
+    let args = ["--style", "centered", "--phrase", "0"];
+    let (big, _e, _c) = run_with_env(&args, &[("TASMIYAH_COLS", "400")]);
+    let w = art_width(&big);
+    assert!(w > 0, "{big}");
+    let (out, _e, _c) = run_with_env(&args, &[("TASMIYAH_COLS", &w.to_string())]);
     assert!(has_braille(&out), "{out}");
+    assert_eq!(art_width(&out), w, "{out}");
     assert!(out.lines().all(|l| display_width(l) <= w), "{out}");
+    let (narrow, _e, _c) = run_with_env(&args, &[("TASMIYAH_COLS", &(w - 1).to_string())]);
+    assert!(
+        !has_braille(&narrow) || art_width(&narrow) < w,
+        "largest art shown one column too narrow:\n{narrow}"
+    );
 }
 
 #[test]
@@ -292,16 +303,27 @@ fn short_terminal_never_overflows() {
         &["--style", "centered"],
         &[("TASMIYAH_ROWS", "8"), ("TASMIYAH_COLS", "200")],
     );
-    assert!(out.lines().count() <= 8, "{out}");
+    assert!(has_braille(&out), "{out}");
+    // pick_art reserves one line for the shell prompt.
+    assert!(out.lines().count() <= 7, "{out}");
 }
 
 #[test]
 fn every_phrase_gets_art_at_80_cols() {
     for i in 0..12 {
-        let (out, _e, code) = run(&["--style", "centered", "--phrase", &i.to_string()]);
+        let (out, _e, code) = run_with_env(
+            &["--style", "centered", "--phrase", &i.to_string()],
+            &[("TASMIYAH_COLS", "80")],
+        );
         assert_eq!(code, 0);
         assert!(has_braille(&out), "phrase {i} has no art:\n{out}");
     }
+}
+
+#[test]
+fn linux_16color_console_gets_plain_line() {
+    let (out, _e, _c) = run_with_env(&["--style", "centered"], &[("TERM", "linux-16color")]);
+    assert!(!has_braille(&out), "{out}");
 }
 
 #[test]
@@ -440,7 +462,7 @@ fn piped_centered_output_has_no_leading_blank_lines() {
 
 #[test]
 fn rows_env_var_still_centers_vertically() {
-    // 120 cols picks the 99x8 art: 8 rows + gap 1 = 9; (40 - 9) / 2 = 15
+    // 120 cols picks the 99x8 art: 8 rows + gap 1 + English 1 = 10; (40 - 10) / 2 = 15
     let (stdout, _e, _c) = run_with_env(
         &["--style", "centered"],
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],

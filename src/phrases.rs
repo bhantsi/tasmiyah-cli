@@ -125,7 +125,7 @@ pub fn random() -> &'static Phrase {
 
 /// Pick a random phrase, returning both the phrase and its index into
 /// [`PHRASES`] (the centered renderer needs the index to pick the
-/// matching logo).
+/// matching braille art).
 pub fn random_with_index() -> (usize, &'static Phrase) {
     let i = random_index();
     (i, &PHRASES[i])

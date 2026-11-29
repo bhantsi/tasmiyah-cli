@@ -41,8 +41,9 @@ pub struct Args {
     #[arg(long)]
     pub no_vcenter: bool,
 
-    /// Visual style. Default is a large BISMILLAH logo centered in the
-    /// terminal; `classic` is the v0.1 unicode box; `minimal` strips
+    /// Visual style. Default draws the phrase large in Arabic (braille-dot
+    /// art), centered vertically and horizontally, falling back to the plain
+    /// Arabic line when the terminal is too small; `classic` is the v0.1 unicode box; `minimal` strips
     /// all decoration for shell prompts and scripting. Falls back to
     /// `TASMIYAH_STYLE`, then the config file, then `centered`.
     #[arg(short = 's', long, value_enum)]
@@ -90,10 +91,11 @@ pub enum Command {
 pub enum StyleKind {
     /// The original v0.1 unicode-box layout.
     Classic,
-    /// Large `BISMILLAH` ASCII-art logo, centered vertically and
-    /// horizontally in the terminal. *(Default.)*
+    /// The phrase drawn large in Arabic (braille-dot art), centered
+    /// vertically and horizontally; falls back to the plain Arabic line
+    /// when the terminal is too small. *(Default.)*
     Centered,
-    /// Plain text only — no border, no logo, no padding.
+    /// Plain text only — no border, no art, no padding.
     Minimal,
 }
 

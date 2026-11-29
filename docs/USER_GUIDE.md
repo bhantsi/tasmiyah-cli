@@ -170,7 +170,7 @@ status 2; run `tasmiyah --list` to see valid indices and names.
 
 | Style | Description |
 |---|---|
-| `centered` *(default)* | The phrase drawn large in Arabic as braille-dot art (U+2800–U+28FF), vertically centered, in the theme's border colour, with the English meaning underneath (`-t` adds the transliteration above it). Every phrase has art, in four pre-made sizes; the largest that fits the terminal width (and height, when known) is used. Below the smallest size it prints the plain Arabic line instead, as do `TERM=dumb` and `TERM=linux` (the Linux text console). Piped output assumes 80 columns and still gets the art. |
+| `centered` *(default)* | The phrase drawn large in Arabic as braille-dot art (U+2800–U+28FF), vertically centered, in the theme's border colour, with the English meaning underneath (`-t` adds the transliteration above it). Every phrase has art, in four pre-made sizes; the largest that fits the terminal width (and height, when known) is used. Below the smallest size it prints the plain Arabic line instead, as do `TERM=dumb` and `TERM=linux` (the Linux text console). It falls back to 80 columns when no terminal size is available (e.g. piped output) and still gets the art. |
 | `classic` | The v0.1 unicode-box layout: phrases inside a `╔═══…═══╗` frame. |
 | `minimal` | Plain text only — no art, no frame, no padding. Ideal for shell prompts and scripts. |
 
@@ -631,6 +631,8 @@ line. Widen the pane, or pass `--style minimal` to remove all decoration.
 
 Your terminal font lacks braille glyphs (U+2800–U+28FF). Use a font that
 has them, such as DejaVu Sans Mono or a Nerd Font, or switch to
+`--style classic`. On Windows, the classic console (conhost) default font
+often lacks braille glyphs: use Windows Terminal (Cascadia Mono) or pass
 `--style classic`.
 
 ### Classic-style box borders are misaligned

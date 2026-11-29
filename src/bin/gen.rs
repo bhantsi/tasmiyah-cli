@@ -27,8 +27,9 @@ use tasmiyah_cli::cli::Args;
 fn main() -> std::io::Result<()> {
     if std::env::args().nth(1).as_deref() == Some("art") {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        art::write_art_module(&root.join("src/banner/arabic_art.rs"))?;
-        art::write_preview(&root.join("target/gen/art-preview.html"))?;
+        let all = art::render_all();
+        art::write_art_module(&root.join("src/banner/arabic_art.rs"), &all)?;
+        art::write_preview(&root.join("target/gen/art-preview.html"), &all)?;
         return Ok(());
     }
     let out_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gen");
