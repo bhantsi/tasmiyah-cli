@@ -35,17 +35,12 @@ tasmiyah
 ```
 
 You'll see the Basmala drawn large in Arabic (braille-dot art) in gold,
-with its English meaning beneath it. Add `-t` / `--translation` to also
-see the transliteration above the English:
-
-```bash
-tasmiyah --translation
-```
+with its transliteration and English meaning beneath it.
 
 Prefer the original v0.1 unicode-box layout? Pass `--style classic`:
 
 ```bash
-tasmiyah --style classic --translation
+tasmiyah --style classic
 ```
 
 That's it — the rest of this guide just shows you the knobs.
@@ -144,7 +139,7 @@ Every flag has both a short (`-x`) and a long (`--xxx`) form.
 | Flag | Short | Description |
 |------|-------|-------------|
 | `--no-color` | `-n` | Disable ANSI colors. Useful when piping or for plain-text logs. |
-| `--translation` | `-t` | Also show the Latin transliteration above the English meaning. (The English meaning already shows by default in `centered` and `classic`; with `--style minimal`, `-t` adds transliteration and English to the Arabic line.) |
+| `--translation` | `-t` | With `--style minimal`, add the transliteration and English meaning under the Arabic line. The `centered` and `classic` styles always show both, so there `-t` changes nothing (it is still accepted, so older scripts keep working). |
 | `--random` | `-r` | Pick a random phrase from the [library](#-phrase-library) instead of the Basmala. |
 | `--phrase <INDEX\|NAME>` | `-p` | Show a specific phrase by index (`0`–`11`) or name (e.g. `alhamdulillah`). Conflicts with `--random`. See [Phrase Library](#-phrase-library). |
 | `--list` | `-l` | List every phrase with its index and name, then exit. |
@@ -157,11 +152,11 @@ Every flag has both a short (`-x`) and a long (`--xxx`) form.
 | `--help` | `-h` | Print the auto-generated help and exit. |
 | `--version` | `-V` | Print the version and exit. |
 
-Flags compose freely. The two most common combinations:
+Flags compose freely. Some common combinations:
 
-- `tasmiyah -t` → default Basmala **with** transliteration
-- `tasmiyah -rt` → random phrase **with** transliteration
-- `tasmiyah -p subhanallah -t` → a specific phrase **with** transliteration
+- `tasmiyah -r` → a random phrase
+- `tasmiyah -p subhanallah` → a specific phrase
+- `tasmiyah --style minimal -t` → one-line Arabic plus transliteration and English
 
 An invalid `--phrase` value prints an error on stderr and exits with
 status 2; run `tasmiyah --list` to see valid indices and names.
@@ -170,7 +165,7 @@ status 2; run `tasmiyah --list` to see valid indices and names.
 
 | Style | Description |
 |---|---|
-| `centered` *(default)* | The phrase drawn large in Arabic as braille-dot art (U+2800–U+28FF), vertically centered, in the theme's border colour, with the English meaning underneath (`-t` adds the transliteration above it). Every phrase has art, in four pre-made sizes; the largest that fits the terminal width (and height, when known) is used. Below the smallest size it prints the plain Arabic line instead, as do `TERM=dumb` and `TERM=linux` (the Linux text console). It falls back to 80 columns when no terminal size is available (e.g. piped output) and still gets the art. |
+| `centered` *(default)* | The phrase drawn large in Arabic as braille-dot art (U+2800–U+28FF), vertically centered, in the theme's border colour, with the transliteration and English meaning underneath. Every phrase has art, in four pre-made sizes; the largest that fits the terminal width (and height, when known) is used. Below the smallest size it prints the plain Arabic line instead, as do `TERM=dumb` and `TERM=linux` (the Linux text console). It falls back to 80 columns when no terminal size is available (e.g. piped output) and still gets the art. |
 | `classic` | The v0.1 unicode-box layout: phrases inside a `╔═══…═══╗` frame. |
 | `minimal` | Plain text only — no art, no frame, no padding. Ideal for shell prompts and scripts. |
 
@@ -207,23 +202,10 @@ Individual colors can be overridden slot-by-slot in the config file's
 tasmiyah
 ```
 
-### With transliteration
-
-```bash
-tasmiyah --translation
-```
-
 ### A random phrase every time
 
 ```bash
 tasmiyah --random
-```
-
-### A random phrase with transliteration
-
-```bash
-tasmiyah -rt
-# equivalent to: tasmiyah --random --translation
 ```
 
 ### Plain text (no colors, no escapes)
@@ -259,7 +241,7 @@ tasmiyah --no-color > bismillah.txt
 ### Use it as a `motd` (message of the day)
 
 ```bash
-tasmiyah --translation | sudo tee /etc/motd
+tasmiyah | sudo tee /etc/motd
 ```
 
 > 💡 When stdout is not a terminal (pipes, files, `/etc/motd`), the
@@ -271,7 +253,7 @@ tasmiyah --translation | sudo tee /etc/motd
 
 ```tmux
 # in ~/.tmux.conf
-set-hook -g session-created 'run-shell "tasmiyah --random --translation"'
+set-hook -g session-created 'run-shell "tasmiyah --random"'
 ```
 
 ### Use it in a Git hook
@@ -361,7 +343,7 @@ being padded down the terminal.
 Append flags in any of the snippets above:
 
 ```bash
-tasmiyah --random --translation
+tasmiyah --random
 ```
 
 ---
@@ -416,7 +398,7 @@ font = "nerd"              # standard | nerd | auto
 theme = "ocean"            # gold | ocean | rose | mono
 arabic = "auto"            # auto | native | shaped; see `--arabic`
 phrase = "alhamdulillah"   # index (0-11) or name; see `tasmiyah --list`
-translation = true         # always add the transliteration
+translation = true         # --style minimal: add transliteration + English
 vertical_center = false    # no top padding in the centered style (like --no-vcenter)
 
 [colors]                   # per-element overrides, #RRGGBB or a name

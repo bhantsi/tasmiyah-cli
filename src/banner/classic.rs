@@ -10,7 +10,6 @@ use crossterm::style::Color;
 use unicode_width::UnicodeWidthStr;
 
 use super::common::{paint, resolved_term_size};
-use crate::cli::Args;
 use crate::font::FontKind;
 use crate::phrases::Phrase;
 use crate::theme::Theme;
@@ -30,27 +29,26 @@ struct Line<'a> {
 }
 
 pub(super) fn render<W: Write>(
-    args: &Args,
     theme: &Theme,
     font: FontKind,
     phrase: &Phrase,
     out: &mut W,
 ) -> std::io::Result<()> {
-    let mut lines: Vec<Line> = Vec::with_capacity(3);
-    lines.push(Line {
-        text: phrase.arabic,
-        color: theme.arabic,
-    });
-    if args.translation {
-        lines.push(Line {
+    // Transliteration and English always show (`-t` changes nothing here).
+    let lines = [
+        Line {
+            text: phrase.arabic,
+            color: theme.arabic,
+        },
+        Line {
             text: phrase.translit,
             color: theme.translit,
-        });
-    }
-    lines.push(Line {
-        text: phrase.english,
-        color: theme.english,
-    });
+        },
+        Line {
+            text: phrase.english,
+            color: theme.english,
+        },
+    ];
 
     let inner_width = inner_width(&lines, font);
 

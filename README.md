@@ -28,7 +28,7 @@ time you open your terminal.
 - 🪶 **Fast** — single static binary, ~1–5 ms startup.
 - 🎨 **Three layouts** — centered phrase drawn large in Arabic braille-dot art (default), classic unicode box, or minimal text.
 - 🌍 **Twelve phrases** — Basmala, Alhamdulillah, SubhanAllah, Allahu Akbar, and more, every one drawn large in Arabic.
-- 🇬🇧 **English by default** — the meaning shows under the art; add `-t` for the transliteration too.
+- 🇬🇧 **Transliteration and English by default** — both show under the art.
 - 🌈 **Themes** — gold, ocean, rose, or mono palettes, plus per-element custom colors.
 - 🔤 **Arabic that just works** — pre-shapes the Arabic for terminals without BiDi (Alacritty, kitty, WezTerm, …); control it with `--arabic auto|native|shaped`.
 - ⚙️ **Config file** — set your style, theme, and colors once in `~/.config/tasmiyah/config.toml`.
@@ -83,7 +83,6 @@ Archives are published for:
 
 ```bash
 tasmiyah                              # default: Bismillah banner
-tasmiyah -t                            # also show the transliteration above the English
 tasmiyah --random                     # random phrase from the library
 tasmiyah --list                       # list every phrase with its index and name
 tasmiyah --phrase alhamdulillah       # pick a phrase by name (or index: -p 1)
@@ -101,7 +100,6 @@ Make it yours with `~/.config/tasmiyah/config.toml`:
 style = "centered"
 theme = "ocean"
 phrase = "alhamdulillah"
-translation = true
 
 [colors]
 border = "#d4af37"

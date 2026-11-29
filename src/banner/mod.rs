@@ -106,7 +106,7 @@ pub fn render(
     let stdout = io::stdout().lock();
     let mut out = BufWriter::new(stdout);
     match args.style.unwrap_or(StyleKind::Centered) {
-        StyleKind::Classic => classic::render(args, theme, font, phrase, &mut out)?,
+        StyleKind::Classic => classic::render(theme, font, phrase, &mut out)?,
         StyleKind::Centered => centered::render(args, theme, font, phrase_index, phrase, &mut out)?,
         StyleKind::Minimal => minimal::render(args, theme, phrase, &mut out)?,
     }

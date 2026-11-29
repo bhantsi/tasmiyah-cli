@@ -1,7 +1,7 @@
 //! `--style centered` (the default): the phrase drawn as braille Arabic
 //! art, centered horizontally and vertically (vertical padding only on a
-//! TTY or with `TASMIYAH_ROWS`), with optional transliteration / English
-//! lines beneath it.
+//! TTY or with `TASMIYAH_ROWS`), with the transliteration and English
+//! meaning beneath it.
 //!
 //! Layout (top-to-bottom):
 //!
@@ -9,7 +9,7 @@
 //!   <top padding to vertically center>
 //!   <braille art rows, each centered horizontally>
 //!   <blank line>
-//!   <transliteration, centered>   (only if --translation)
+//!   <transliteration, centered>
 //!   <English, centered>
 //! ```
 //!
@@ -72,12 +72,12 @@ pub(super) fn render<W: Write>(
     let (cols, _) = resolved_term_size();
     let rows = vertical_rows();
 
-    // Text lines under the art: English always, transliteration above it with `-t`.
-    let mut below: Vec<(&str, Color)> = Vec::with_capacity(2);
-    if args.translation {
-        below.push((phrase.translit, theme.translit));
-    }
-    below.push((phrase.english, theme.english));
+    // Text lines under the art: transliteration, then the English meaning.
+    // (`-t` is accepted but changes nothing in this style.)
+    let below: [(&str, Color); 2] = [
+        (phrase.translit, theme.translit),
+        (phrase.english, theme.english),
+    ];
 
     let art = pick_art(phrase_index, cols, rows, below.len());
 
