@@ -2,6 +2,7 @@
 name = "tasmiyah-cli"
 version = "0.5.0"
 edition = "2021"
+rust-version = "1.82"
 authors = ["Hamza"]
 description = "A beautiful, fast terminal greeting that prints Bismillah and Islamic phrases"
 license = "MIT"
@@ -10,6 +11,8 @@ readme = "README.md"
 keywords = ["cli", "islamic", "bismillah", "terminal", "greeting"]
 categories = ["command-line-utilities"]
 default-run = "tasmiyah"
+# The generator-only font is not needed by crates.io consumers.
+exclude = ["assets/fonts/*.ttf", ".superpowers/", "src/bin/gen.rs", "src/bin/gen/"]
 
 # The binary users will invoke from their shell. `default-run` keeps a
 # bare `cargo run` working now that the crate also ships the `gen` bin.
@@ -26,7 +29,7 @@ path = "src/bin/gen.rs"
 required-features = ["gen"]
 
 [features]
-gen = ["dep:clap_complete", "dep:clap_mangen"]
+gen = ["dep:clap_complete", "dep:clap_mangen", "dep:rustybuzz", "dep:ab_glyph"]
 
 [dependencies]
 # CLI argument parsing — the de-facto standard
@@ -55,6 +58,10 @@ dirs = "5"
 # behind the `gen` feature so the shipped binary never links them.
 clap_complete = { version = "4.5", optional = true }
 clap_mangen = { version = "0.2", optional = true }
+
+# Arabic shaping + glyph rasterisation for the braille art generator.
+rustybuzz = { version = "0.20", optional = true }
+ab_glyph = { version = "0.2", optional = true }
 
 [profile.release]
 # Optimize for binary size + speed — important for a tool that runs at shell startup

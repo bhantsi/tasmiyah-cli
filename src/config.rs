@@ -15,7 +15,7 @@
 //! theme = "ocean"            # gold | ocean | rose | mono
 //! arabic = "auto"            # auto | native | shaped (see `--arabic`)
 //! phrase = "alhamdulillah"   # index (0-11) or name; see `tasmiyah --list`
-//! translation = true
+//! translation = true         # also show the transliteration above the English meaning
 //! vertical_center = false    # true (default) | false: no top padding in centered style
 //!
 //! [colors]                   # per-element overrides, #RRGGBB or names

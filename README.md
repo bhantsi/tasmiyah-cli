@@ -10,7 +10,7 @@
 [![Crates.io](https://img.shields.io/crates/v/tasmiyah-cli.svg)](https://crates.io/crates/tasmiyah-cli)
 
 <p align="center">
-  <img src="docs/assets/demo.png" alt="tasmiyah-cli output: a centered BISMILLAH ASCII banner with the Basmala in Arabic, its transliteration, and English translation" width="720">
+  <img src="docs/assets/demo.png" alt="tasmiyah-cli output from an earlier version: a centered BISMILLAH ASCII banner with the Basmala in Arabic, its transliteration, and English translation" width="720">
 </p>
 
 ---
@@ -26,8 +26,9 @@
 time you open your terminal.
 
 - 🪶 **Fast** — single static binary, ~1–5 ms startup.
-- 🎨 **Three layouts** — centered ASCII logo (default), classic unicode box, or minimal text.
-- 🌍 **Twelve phrases** — Basmala, Alhamdulillah, SubhanAllah, Allahu Akbar, and more, several with matching ASCII logos.
+- 🎨 **Three layouts** — centered phrase drawn large in Arabic braille-dot art (default), classic unicode box, or minimal text.
+- 🌍 **Twelve phrases** — Basmala, Alhamdulillah, SubhanAllah, Allahu Akbar, and more, every one drawn large in Arabic.
+- 🇬🇧 **English by default** — the meaning shows under the art; add `-t` for the transliteration too.
 - 🌈 **Themes** — gold, ocean, rose, or mono palettes, plus per-element custom colors.
 - 🔤 **Arabic that just works** — pre-shapes the Arabic for terminals without BiDi (Alacritty, kitty, WezTerm, …); control it with `--arabic auto|native|shaped`.
 - ⚙️ **Config file** — set your style, theme, and colors once in `~/.config/tasmiyah/config.toml`.
@@ -82,7 +83,7 @@ Archives are published for:
 
 ```bash
 tasmiyah                              # default: Bismillah banner
-tasmiyah --translation                # add transliteration + English
+tasmiyah -t                            # also show the transliteration above the English
 tasmiyah --random                     # random phrase from the library
 tasmiyah --list                       # list every phrase with its index and name
 tasmiyah --phrase alhamdulillah       # pick a phrase by name (or index: -p 1)
@@ -162,6 +163,21 @@ cargo clippy --all-targets -- -D warnings   # lints
 Issues and PRs are welcome — new phrases, bug reports, packaging help,
 or new platform support. Please run `cargo fmt` and `cargo clippy`
 before opening a PR; CI enforces both.
+
+### Regenerating the Arabic art
+
+The large Arabic in the `centered` style is braille-dot art generated ahead
+of time from Noto Kufi Arabic Black (`assets/fonts/NotoKufiArabic-Black.ttf`,
+SIL OFL 1.1 — see `assets/fonts/OFL.txt`). To add a phrase, add it to
+`PHRASES` in `src/phrases.rs`, then regenerate and commit the result:
+
+```bash
+cargo run --features gen --bin gen -- art
+```
+
+This rewrites `src/banner/arabic_art.rs` and writes a preview to
+`target/gen/art-preview.html`. The CI job `art-drift` fails if the
+committed art is stale.
 
 Maintainers: the release process is documented in
 [docs/RELEASING.md](docs/RELEASING.md).

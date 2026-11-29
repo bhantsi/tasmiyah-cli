@@ -34,9 +34,9 @@ cargo install tasmiyah-cli
 tasmiyah
 ```
 
-You'll see a large `BISMILLAH` ASCII logo with the Arabic Basmala
-beneath it in gold/green. Add `--translation` to also see the
-transliteration and English meaning:
+You'll see the Basmala drawn large in Arabic (braille-dot art) in gold,
+with its English meaning beneath it. Add `-t` / `--translation` to also
+see the transliteration above the English:
 
 ```bash
 tasmiyah --translation
@@ -144,7 +144,7 @@ Every flag has both a short (`-x`) and a long (`--xxx`) form.
 | Flag | Short | Description |
 |------|-------|-------------|
 | `--no-color` | `-n` | Disable ANSI colors. Useful when piping or for plain-text logs. |
-| `--translation` | `-t` | Show the Latin transliteration **and** the English meaning under the Arabic. |
+| `--translation` | `-t` | Also show the Latin transliteration above the English meaning. (The English meaning already shows by default in `centered` and `classic`; with `--style minimal`, `-t` adds transliteration and English to the Arabic line.) |
 | `--random` | `-r` | Pick a random phrase from the [library](#-phrase-library) instead of the Basmala. |
 | `--phrase <INDEX\|NAME>` | `-p` | Show a specific phrase by index (`0`–`11`) or name (e.g. `alhamdulillah`). Conflicts with `--random`. See [Phrase Library](#-phrase-library). |
 | `--list` | `-l` | List every phrase with its index and name, then exit. |
@@ -159,9 +159,9 @@ Every flag has both a short (`-x`) and a long (`--xxx`) form.
 
 Flags compose freely. The two most common combinations:
 
-- `tasmiyah -t` → default Basmala **with** translation
-- `tasmiyah -rt` → random phrase **with** translation
-- `tasmiyah -p subhanallah -t` → a specific phrase **with** translation
+- `tasmiyah -t` → default Basmala **with** transliteration
+- `tasmiyah -rt` → random phrase **with** transliteration
+- `tasmiyah -p subhanallah -t` → a specific phrase **with** transliteration
 
 An invalid `--phrase` value prints an error on stderr and exits with
 status 2; run `tasmiyah --list` to see valid indices and names.
@@ -170,9 +170,9 @@ status 2; run `tasmiyah --list` to see valid indices and names.
 
 | Style | Description |
 |---|---|
-| `centered` *(default)* | Large ASCII logo, vertically centered, with the phrase line(s) underneath. The logo matches the phrase (BISMILLAH for the default; ALHAMDULILLAH, SUBHANALLAH, etc. when `--random` or `--phrase` selects one with art). Falls back to centered text when the terminal is narrower than the logo. |
+| `centered` *(default)* | The phrase drawn large in Arabic as braille-dot art (U+2800–U+28FF), vertically centered, in the theme's border colour, with the English meaning underneath (`-t` adds the transliteration above it). Every phrase has art, in four pre-made sizes; the largest that fits the terminal width (and height, when known) is used. Below the smallest size it prints the plain Arabic line instead, as do `TERM=dumb` and `TERM=linux` (the Linux text console). It falls back to 80 columns when no terminal size is available (e.g. piped output) and still gets the art. |
 | `classic` | The v0.1 unicode-box layout: phrases inside a `╔═══…═══╗` frame. |
-| `minimal` | Plain text only — no logo, no frame, no padding. Ideal for shell prompts and scripts. |
+| `minimal` | Plain text only — no art, no frame, no padding. Ideal for shell prompts and scripts. |
 
 ### Themes
 
@@ -207,7 +207,7 @@ Individual colors can be overridden slot-by-slot in the config file's
 tasmiyah
 ```
 
-### With transliteration + English
+### With transliteration
 
 ```bash
 tasmiyah --translation
@@ -219,7 +219,7 @@ tasmiyah --translation
 tasmiyah --random
 ```
 
-### A random phrase with full translation
+### A random phrase with transliteration
 
 ```bash
 tasmiyah -rt
@@ -239,7 +239,7 @@ tasmiyah --no-color
 ### Pick a visual style
 
 ```bash
-tasmiyah --style centered    # default: large logo, centered
+tasmiyah --style centered    # default: large Arabic braille art, centered
 tasmiyah --style classic     # the v0.1 unicode-box layout
 tasmiyah --style minimal     # plain text only
 ```
@@ -416,7 +416,7 @@ font = "nerd"              # standard | nerd | auto
 theme = "ocean"            # gold | ocean | rose | mono
 arabic = "auto"            # auto | native | shaped; see `--arabic`
 phrase = "alhamdulillah"   # index (0-11) or name; see `tasmiyah --list`
-translation = true         # always show transliteration + English
+translation = true         # always add the transliteration
 vertical_center = false    # no top padding in the centered style (like --no-vcenter)
 
 [colors]                   # per-element overrides, #RRGGBB or a name
@@ -457,8 +457,8 @@ example `allahu` or `hasb`).
 
 Index 0 (the Basmala) is the default when no flags are passed.
 
-In the `centered` style, phrases 0–7 have a dedicated ASCII logo; the
-newer phrases (8–11) render as centered text only.
+In the `centered` style, every phrase is drawn large in Arabic as
+braille-dot art; the plain Arabic line is not repeated beneath it.
 
 ---
 
@@ -620,12 +620,20 @@ tasmiyah --font nerd          # one-off
 export TASMIYAH_FONT=nerd     # for the whole session
 ```
 
-### The logo doesn't appear in a narrow pane
+### The big Arabic doesn't appear in a narrow pane
 
-The `centered` style needs **at least 65 columns** to draw the
-`BISMILLAH` logo. Narrower terminals fall back to centered text without
-the logo. Either widen the pane or pass `--style minimal` to remove all
-decoration.
+The `centered` style picks the largest pre-made art size that fits the
+terminal. Below the smallest size it falls back to the plain Arabic line.
+`TERM=dumb` and `TERM=linux` (the Linux text console) always get the plain
+line. Widen the pane, or pass `--style minimal` to remove all decoration.
+
+### The big Arabic shows as boxes
+
+Your terminal font lacks braille glyphs (U+2800–U+28FF). Use a font that
+has them, such as DejaVu Sans Mono or a Nerd Font, or switch to
+`--style classic`. On Windows, the classic console (conhost) default font
+often lacks braille glyphs: use Windows Terminal (Cascadia Mono) or pass
+`--style classic`.
 
 ### Classic-style box borders are misaligned
 

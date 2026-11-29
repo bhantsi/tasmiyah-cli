@@ -46,11 +46,11 @@ pub(super) fn render<W: Write>(
             text: phrase.translit,
             color: theme.translit,
         });
-        lines.push(Line {
-            text: phrase.english,
-            color: theme.english,
-        });
     }
+    lines.push(Line {
+        text: phrase.english,
+        color: theme.english,
+    });
 
     let inner_width = inner_width(&lines, font);
 
@@ -111,9 +111,9 @@ fn write_line<W: Write>(
     theme: &Theme,
 ) -> std::io::Result<()> {
     let text_width = UnicodeWidthStr::width(line.text);
-    // Defensive: if a line is wider than the box, fall back to a minimum
-    // single-space padding rather than panicking on subtract-overflow.
-    let total_pad = inner.saturating_sub(text_width).max(2);
+    // A line that fills the box gets no padding (so the row matches the
+    // borders); `saturating_sub` avoids subtract-overflow if it's wider.
+    let total_pad = inner.saturating_sub(text_width);
     let left = total_pad / 2;
     let right = total_pad - left;
 

@@ -1,4 +1,4 @@
-//! `--style minimal`: just the phrase lines, no border, no logo, no
+//! `--style minimal`: just the phrase lines, no border, no art, no
 //! padding. Designed for shell prompts, status bars, and other
 //! contexts where a single line of text is the whole point.
 //!

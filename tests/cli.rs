@@ -30,6 +30,8 @@ fn bin() -> Command {
         "TASMIYAH_STYLE",
         "TASMIYAH_THEME",
         "TASMIYAH_FONT",
+        "TASMIYAH_COLS",
+        "TASMIYAH_ROWS",
     ] {
         cmd.env_remove(k);
     }
@@ -69,13 +71,21 @@ fn run_with_env(args: &[&str], env: &[(&str, &str)]) -> (String, String, i32) {
     (stdout, stderr, code)
 }
 
+fn has_braille(s: &str) -> bool {
+    s.chars().any(|c| ('\u{2801}'..='\u{28FF}').contains(&c))
+}
+
+fn display_width(line: &str) -> usize {
+    unicode_width::UnicodeWidthStr::width(line)
+}
+
 #[test]
 fn prints_default_basmala() {
     let (stdout, _stderr, code) = run(&[]);
     assert_eq!(code, 0, "default invocation must exit 0");
     assert!(
-        stdout.contains("بِسْمِ"),
-        "stdout missing Arabic Basmala:\n{stdout}"
+        has_braille(&stdout),
+        "stdout missing braille Basmala:\n{stdout}"
     );
 }
 
@@ -96,20 +106,13 @@ fn classic_style_renders_a_box() {
 }
 
 #[test]
-fn centered_style_includes_the_bismillah_logo() {
+fn centered_style_draws_braille_art() {
     let (stdout, _stderr, code) = run(&["--style", "centered"]);
     assert_eq!(code, 0);
-    // The ANSI Shadow logo uses solid blocks (█) in every row.
-    // Centered output should contain many of them (the logo is wide).
-    let block_count = stdout.matches('█').count();
+    assert!(has_braille(&stdout), "braille art missing:\n{stdout}");
     assert!(
-        block_count >= 100,
-        "centered style logo missing — only {block_count} block chars in output:\n{stdout}"
-    );
-    // The phrase itself must still appear under the logo.
-    assert!(
-        stdout.contains("بِسْمِ"),
-        "centered style missing Arabic phrase:\n{stdout}"
+        !stdout.contains('█'),
+        "old ASCII logo still present:\n{stdout}"
     );
 }
 
@@ -239,14 +242,14 @@ fn font_flag_overrides_env() {
 
 #[test]
 fn narrow_terminal_falls_back_to_text_only() {
-    // TASMIYAH_COLS below the logo width (65) must drop the logo and
+    // TASMIYAH_COLS below the smallest art width must drop the art and
     // still print the Arabic phrase — this is the phone/split-pane path.
     let (stdout, _stderr, code) =
         run_with_env(&["--style", "centered"], &[("TASMIYAH_COLS", "40")]);
     assert_eq!(code, 0);
     assert!(
-        !stdout.contains('█'),
-        "narrow terminal must skip the logo:\n{stdout}"
+        !has_braille(&stdout),
+        "narrow terminal must skip the art:\n{stdout}"
     );
     assert!(
         stdout.contains("بِسْمِ"),
@@ -255,16 +258,88 @@ fn narrow_terminal_falls_back_to_text_only() {
 }
 
 #[test]
-fn wide_terminal_shows_logo() {
-    // Sanity check the override works in the other direction: an
-    // explicitly wide terminal keeps the logo.
+fn wide_terminal_shows_braille_art() {
     let (stdout, _stderr, code) =
         run_with_env(&["--style", "centered"], &[("TASMIYAH_COLS", "120")]);
     assert_eq!(code, 0);
     assert!(
-        stdout.contains('█'),
-        "wide terminal should include the logo:\n{stdout}"
+        has_braille(&stdout),
+        "wide terminal should show art:\n{stdout}"
     );
+    assert!(!stdout.contains('█'));
+    assert!(
+        !stdout.contains("بِسْمِ"),
+        "plain Arabic line should be omitted when art is shown:\n{stdout}"
+    );
+}
+
+/// Widest braille line, ignoring centering padding.
+fn art_width(s: &str) -> usize {
+    s.lines()
+        .filter(|l| has_braille(l))
+        .map(|l| display_width(l.trim()))
+        .max()
+        .unwrap_or(0)
+}
+
+#[test]
+fn art_fits_exact_width() {
+    let args = ["--style", "centered", "--phrase", "0"];
+    let (big, _e, _c) = run_with_env(&args, &[("TASMIYAH_COLS", "400")]);
+    let w = art_width(&big);
+    assert!(w > 0, "{big}");
+    let (out, _e, _c) = run_with_env(&args, &[("TASMIYAH_COLS", &w.to_string())]);
+    assert!(has_braille(&out), "{out}");
+    assert_eq!(art_width(&out), w, "{out}");
+    assert!(out.lines().all(|l| display_width(l) <= w), "{out}");
+    let (narrow, _e, _c) = run_with_env(&args, &[("TASMIYAH_COLS", &(w - 1).to_string())]);
+    assert!(
+        !has_braille(&narrow) || art_width(&narrow) < w,
+        "largest art shown one column too narrow:\n{narrow}"
+    );
+}
+
+#[test]
+fn short_terminal_never_overflows() {
+    let (out, _e, _c) = run_with_env(
+        &["--style", "centered"],
+        &[("TASMIYAH_ROWS", "8"), ("TASMIYAH_COLS", "200")],
+    );
+    assert!(has_braille(&out), "{out}");
+    // pick_art reserves one line for the shell prompt.
+    assert!(out.lines().count() <= 7, "{out}");
+}
+
+#[test]
+fn every_phrase_gets_art_at_80_cols() {
+    for i in 0..12 {
+        let (out, _e, code) = run_with_env(
+            &["--style", "centered", "--phrase", &i.to_string()],
+            &[("TASMIYAH_COLS", "80")],
+        );
+        assert_eq!(code, 0);
+        assert!(has_braille(&out), "phrase {i} has no art:\n{out}");
+    }
+}
+
+#[test]
+fn linux_16color_console_gets_plain_line() {
+    let (out, _e, _c) = run_with_env(&["--style", "centered"], &[("TERM", "linux-16color")]);
+    assert!(!has_braille(&out), "{out}");
+}
+
+#[test]
+fn linux_console_gets_plain_line() {
+    let (out, _e, _c) = run_with_env(&["--style", "centered"], &[("TERM", "linux")]);
+    assert!(!has_braille(&out), "{out}");
+    assert!(out.contains("بِسْمِ"), "{out}");
+}
+
+#[test]
+fn no_color_art_has_no_escapes() {
+    let (out, _e, _c) = run(&["--style", "centered", "--no-color"]);
+    assert!(has_braille(&out));
+    assert!(!out.contains('\x1b'));
 }
 
 #[test]
@@ -367,7 +442,7 @@ fn malformed_config_does_not_crash() {
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(out.status.code(), Some(0));
     assert!(
-        stdout.contains("بِسْمِ"),
+        has_braille(&stdout),
         "malformed config must fall back to defaults:\n{stdout}"
     );
 }
@@ -389,22 +464,22 @@ fn piped_centered_output_has_no_leading_blank_lines() {
 
 #[test]
 fn rows_env_var_still_centers_vertically() {
-    // logo 6 + gap 1 + arabic 1 = 8 rows; (40 - 8) / 2 = 16
+    // 120 cols picks the 99x8 art: 8 rows + gap 1 + English 1 = 10; (40 - 10) / 2 = 15
     let (stdout, _e, _c) = run_with_env(
         &["--style", "centered"],
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],
     );
-    assert_eq!(leading_blank_lines(&stdout), 16);
+    assert_eq!(leading_blank_lines(&stdout), 15);
 }
 
 #[test]
 fn rows_env_var_centers_with_translation() {
-    // 6 + 1 + 3 = 10 rows; (40 - 10) / 2 = 15
+    // 8 art rows + gap 1 + translit + english = 11; (40 - 11) / 2 = 14
     let (stdout, _e, _c) = run_with_env(
         &["--style", "centered", "--translation"],
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],
     );
-    assert_eq!(leading_blank_lines(&stdout), 15);
+    assert_eq!(leading_blank_lines(&stdout), 14);
 }
 
 #[test]
@@ -520,7 +595,7 @@ fn no_vcenter_flag_removes_top_padding() {
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],
     );
     assert_eq!(code, 0);
-    assert!(out.contains("بِسْمِ"), "nothing rendered:\n{out}");
+    assert!(has_braille(&out), "nothing rendered:\n{out}");
     assert_eq!(leading_blank_lines(&out), 0);
 }
 
@@ -543,7 +618,7 @@ fn config_vertical_center_false_removes_top_padding() {
     let out = cmd.output().expect("failed to execute tasmiyah binary");
     let _ = std::fs::remove_dir_all(&dir);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-    assert!(stdout.contains("بِسْمِ"), "nothing rendered:\n{stdout}");
+    assert!(has_braille(&stdout), "nothing rendered:\n{stdout}");
     assert_eq!(leading_blank_lines(&stdout), 0, "{stdout}");
 }
 
@@ -639,6 +714,24 @@ fn classic_box_fits_shaped_line() {
 }
 
 #[test]
+fn classic_box_rows_match_when_a_line_fills_the_box() {
+    // At 60 cols with the Standard font, the Basmala's English line (58
+    // wide) fills the box exactly; its row must not get extra padding that
+    // breaks the border. (`--font standard`: Nerd Font slack widens the box.)
+    let (out, _e, code) = run_with_env(
+        &["--style", "classic", "--font", "standard"],
+        &[("TASMIYAH_COLS", "60")],
+    );
+    assert_eq!(code, 0);
+    let widths: std::collections::BTreeSet<usize> = out.lines().map(display_width).collect();
+    assert_eq!(widths.len(), 1, "box rows differ in width:\n{out}");
+    assert!(
+        widths.iter().all(|&w| w <= 60),
+        "box wider than terminal:\n{out}"
+    );
+}
+
+#[test]
 fn explicit_native_leaves_logical_text() {
     let (out, _e, _c) = run(&["--style", "minimal", "--arabic", "native"]);
     assert!(out.contains("بِسْمِ"));
@@ -714,4 +807,46 @@ fn arabic_flag_accepted_after_doctor() {
     );
     assert_eq!(code, 0);
     assert!(out.contains("try --arabic shaped"), "{out}");
+}
+
+const ENGLISH: &str = "In the name of Allah, the Most Gracious, the Most Merciful";
+
+#[test]
+fn english_shows_by_default_centered() {
+    let (stdout, _stderr, code) = run(&[]);
+    assert_eq!(code, 0);
+    assert!(stdout.contains(ENGLISH), "english missing:\n{stdout}");
+    assert!(!stdout.contains("Bismillāh"), "translit shown:\n{stdout}");
+}
+
+#[test]
+fn english_shows_by_default_classic() {
+    let (stdout, _stderr, code) = run(&["--style", "classic"]);
+    assert_eq!(code, 0);
+    assert!(stdout.contains(ENGLISH), "english missing:\n{stdout}");
+    assert!(!stdout.contains("Bismillāh"), "translit shown:\n{stdout}");
+}
+
+#[test]
+fn translation_flag_adds_transliteration() {
+    let (stdout, _stderr, code) = run(&["-t"]);
+    assert_eq!(code, 0);
+    let lines: Vec<&str> = stdout.lines().collect();
+    let t = lines
+        .iter()
+        .position(|l| l.contains("Bismillāh ir-Raḥmān ir-Raḥīm"))
+        .unwrap_or_else(|| panic!("translit missing:\n{stdout}"));
+    let e = lines
+        .iter()
+        .position(|l| l.contains(ENGLISH))
+        .unwrap_or_else(|| panic!("english missing:\n{stdout}"));
+    assert!(t < e, "translit must precede english:\n{stdout}");
+}
+
+#[test]
+fn minimal_default_is_arabic_only() {
+    let (stdout, _stderr, code) = run(&["--style", "minimal"]);
+    assert_eq!(code, 0);
+    let n = stdout.lines().filter(|l| !l.trim().is_empty()).count();
+    assert_eq!(n, 1, "minimal default should be 1 line:\n{stdout}");
 }

@@ -54,3 +54,27 @@ jobs:
           cargo run --quiet --bin tasmiyah -- --no-color
           cargo run --quiet --bin tasmiyah -- --no-color --translation
           cargo run --quiet --bin tasmiyah -- --no-color --random
+
+  # Fails when the committed braille art in src/banner/arabic_art.rs no
+  # longer matches what the generator produces from assets/fonts/.
+  art-drift:
+    name: art drift
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry & build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Generator tests
+        run: cargo test --features gen --bin gen
+
+      - name: Regenerate braille art
+        run: cargo run --features gen --bin gen -- art
+
+      - name: Fail if committed art is stale
+        run: git diff --exit-code src/banner/arabic_art.rs
