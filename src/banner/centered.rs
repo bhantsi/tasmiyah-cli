@@ -1,30 +1,29 @@
-//! `--style centered` (the default): a large BISMILLAH logo centered
-//! both horizontally and vertically (vertical padding only on a TTY or
-//! with `TASMIYAH_ROWS`), with the Arabic / transliteration
-//! / English lines beneath it.
+//! `--style centered` (the default): the phrase drawn as braille Arabic
+//! art, centered horizontally and vertically (vertical padding only on a
+//! TTY or with `TASMIYAH_ROWS`), with optional transliteration / English
+//! lines beneath it.
 //!
 //! Layout (top-to-bottom):
 //!
 //! ```text
 //!   <top padding to vertically center>
-//!   <6 rows of BISMILLAH ANSI-Shadow art, each centered horizontally>
+//!   <braille art rows, each centered horizontally>
 //!   <blank line>
-//!   <Arabic line, centered>
 //!   <transliteration, centered>   (only if --translation)
 //!   <English, centered>           (only if --translation)
 //! ```
 //!
-//! On terminals narrower than the logo (cols < [`art::BISMILLAH_WIDTH`])
-//! we skip the logo entirely and just print the centered text lines —
-//! the rest of the output stays readable on phones, popups, and split
-//! panes.
+//! The largest art size that fits the terminal width and height is used.
+//! When none fits (narrow or short terminals), or on consoles that cannot
+//! draw braille (`TERM=dumb` / `linux`), the art is skipped and the plain
+//! Arabic line is printed first instead.
 
 use std::io::Write;
 
 use crossterm::style::Color;
 use unicode_width::UnicodeWidthStr;
 
-use super::art::logo_for;
+use super::arabic_art::{ArtSize, PHRASE_ART};
 use super::common::{paint, resolved_term_size, vertical_rows};
 use crate::cli::Args;
 use crate::font::FontKind;
@@ -33,9 +32,31 @@ use crate::theme::Theme;
 
 // Extra horizontal slack (per side) applied to Arabic text width when a
 // Nerd Font is detected — Nerd Fonts tend to draw Arabic glyphs slightly
-// wider than `unicode-width` reports, which would otherwise nudge the
-// centered line a column or two left of the logo's visual center.
+// wider than `unicode-width` reports. Applies to the plain Arabic line only.
 const NERD_FONT_SLACK: usize = 1;
+
+/// Whether the terminal can be expected to draw braille patterns.
+fn braille_ok() -> bool {
+    !matches!(std::env::var("TERM").as_deref(), Ok("dumb") | Ok("linux"))
+}
+
+/// Largest art for `phrase_index` that fits `cols` and, when known, `rows`
+/// (art + gap line + `lines_below` text lines + prompt line).
+fn pick_art(
+    phrase_index: usize,
+    cols: usize,
+    rows: Option<usize>,
+    lines_below: usize,
+) -> Option<&'static ArtSize> {
+    if !braille_ok() {
+        return None;
+    }
+    // Needs: art rows + gap line + text lines + a prompt line.
+    PHRASE_ART.get(phrase_index)?.iter().find(|art| {
+        let needed = art.rows.len() + 1 + lines_below + 1;
+        art.width <= cols && rows.is_none_or(|h| needed <= h)
+    })
+}
 
 pub(super) fn render<W: Write>(
     args: &Args,
@@ -46,30 +67,32 @@ pub(super) fn render<W: Write>(
     out: &mut W,
 ) -> std::io::Result<()> {
     let (cols, _) = resolved_term_size();
-    // Pick the logo for this phrase (the Basmala and several others have
-    // dedicated ANSI-Shadow art). Phrases without a logo, and terminals
-    // too narrow for the logo, both render text-only.
-    let logo = logo_for(phrase_index).filter(|l| cols >= l.width);
-    let show_logo = logo.is_some();
+    let rows = vertical_rows();
 
-    // Extra width allowance for the Arabic line under Nerd Fonts.
+    // Text lines under the art (transliteration + English only with `-t`).
+    let mut below: Vec<(&str, Color)> = Vec::with_capacity(2);
+    if args.translation {
+        below.push((phrase.translit, theme.translit));
+        below.push((phrase.english, theme.english));
+    }
+
+    let art = pick_art(phrase_index, cols, rows, below.len());
+
+    // Without art, the plain Arabic line comes first.
+    let mut text_lines: Vec<(&str, Color)> = Vec::with_capacity(3);
+    if art.is_none() {
+        text_lines.push((phrase.arabic, theme.arabic));
+    }
+    text_lines.extend(below);
+
     let arabic_slack = match font {
         FontKind::NerdFont => NERD_FONT_SLACK,
         FontKind::Standard => 0,
     };
 
-    // Build the list of text lines that go *under* the logo.
-    let mut text_lines: Vec<(&str, Color)> = Vec::with_capacity(3);
-    text_lines.push((phrase.arabic, theme.arabic));
-    if args.translation {
-        text_lines.push((phrase.translit, theme.translit));
-        text_lines.push((phrase.english, theme.english));
-    }
-
-    // Total vertical height of everything we're about to draw.
-    let logo_height = logo.map_or(0, |l| l.rows.len());
-    let gap = if show_logo { 1 } else { 0 };
-    let banner_height = logo_height + gap + text_lines.len();
+    let art_height = art.map_or(0, |a| a.rows.len());
+    let gap = usize::from(art.is_some());
+    let banner_height = art_height + gap + text_lines.len();
     // Vertical centering — only on a TTY or with `TASMIYAH_ROWS`, only when
     // the terminal is taller than what we're about to draw, and never with
     // `--no-vcenter`. Piped output (`vertical_rows()` is `None`) starts at
@@ -77,25 +100,21 @@ pub(super) fn render<W: Write>(
     let top_pad = if args.no_vcenter {
         0
     } else {
-        vertical_rows().map_or(0, |rows| rows.saturating_sub(banner_height) / 2)
+        rows.map_or(0, |rows| rows.saturating_sub(banner_height) / 2)
     };
 
     for _ in 0..top_pad {
         writeln!(out)?;
     }
 
-    // Logo rows.
-    if let Some(logo) = logo {
-        let left = horizontal_pad(cols, logo.width);
-        for row in logo.rows {
+    if let Some(art) = art {
+        let left = horizontal_pad(cols, art.width);
+        for row in art.rows {
             write_centered_row(out, row, theme.border, left, theme)?;
         }
         writeln!(out)?;
     }
 
-    // Text rows, each individually centered (they have different widths).
-    // The Arabic line gets the Nerd-Font slack so it stays visually
-    // centered under the logo even when the terminal widens glyphs.
     for (text, color) in &text_lines {
         let slack = if *color == theme.arabic {
             arabic_slack

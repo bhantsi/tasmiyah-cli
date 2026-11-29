@@ -69,13 +69,21 @@ fn run_with_env(args: &[&str], env: &[(&str, &str)]) -> (String, String, i32) {
     (stdout, stderr, code)
 }
 
+fn has_braille(s: &str) -> bool {
+    s.chars().any(|c| ('\u{2801}'..='\u{28FF}').contains(&c))
+}
+
+fn display_width(line: &str) -> usize {
+    unicode_width::UnicodeWidthStr::width(line)
+}
+
 #[test]
 fn prints_default_basmala() {
     let (stdout, _stderr, code) = run(&[]);
     assert_eq!(code, 0, "default invocation must exit 0");
     assert!(
-        stdout.contains("بِسْمِ"),
-        "stdout missing Arabic Basmala:\n{stdout}"
+        has_braille(&stdout),
+        "stdout missing braille Basmala:\n{stdout}"
     );
 }
 
@@ -96,20 +104,13 @@ fn classic_style_renders_a_box() {
 }
 
 #[test]
-fn centered_style_includes_the_bismillah_logo() {
+fn centered_style_draws_braille_art() {
     let (stdout, _stderr, code) = run(&["--style", "centered"]);
     assert_eq!(code, 0);
-    // The ANSI Shadow logo uses solid blocks (█) in every row.
-    // Centered output should contain many of them (the logo is wide).
-    let block_count = stdout.matches('█').count();
+    assert!(has_braille(&stdout), "braille art missing:\n{stdout}");
     assert!(
-        block_count >= 100,
-        "centered style logo missing — only {block_count} block chars in output:\n{stdout}"
-    );
-    // The phrase itself must still appear under the logo.
-    assert!(
-        stdout.contains("بِسْمِ"),
-        "centered style missing Arabic phrase:\n{stdout}"
+        !stdout.contains('█'),
+        "old ASCII logo still present:\n{stdout}"
     );
 }
 
@@ -239,14 +240,14 @@ fn font_flag_overrides_env() {
 
 #[test]
 fn narrow_terminal_falls_back_to_text_only() {
-    // TASMIYAH_COLS below the logo width (65) must drop the logo and
+    // TASMIYAH_COLS below the smallest art width must drop the art and
     // still print the Arabic phrase — this is the phone/split-pane path.
     let (stdout, _stderr, code) =
         run_with_env(&["--style", "centered"], &[("TASMIYAH_COLS", "40")]);
     assert_eq!(code, 0);
     assert!(
-        !stdout.contains('█'),
-        "narrow terminal must skip the logo:\n{stdout}"
+        !has_braille(&stdout),
+        "narrow terminal must skip the art:\n{stdout}"
     );
     assert!(
         stdout.contains("بِسْمِ"),
@@ -255,16 +256,66 @@ fn narrow_terminal_falls_back_to_text_only() {
 }
 
 #[test]
-fn wide_terminal_shows_logo() {
-    // Sanity check the override works in the other direction: an
-    // explicitly wide terminal keeps the logo.
+fn wide_terminal_shows_braille_art() {
     let (stdout, _stderr, code) =
         run_with_env(&["--style", "centered"], &[("TASMIYAH_COLS", "120")]);
     assert_eq!(code, 0);
     assert!(
-        stdout.contains('█'),
-        "wide terminal should include the logo:\n{stdout}"
+        has_braille(&stdout),
+        "wide terminal should show art:\n{stdout}"
     );
+    assert!(!stdout.contains('█'));
+    assert!(
+        !stdout.contains("بِسْمِ"),
+        "plain Arabic line should be omitted when art is shown:\n{stdout}"
+    );
+}
+
+#[test]
+fn art_fits_exact_width() {
+    let (big, _e, _c) = run_with_env(
+        &["--style", "centered", "--phrase", "0"],
+        &[("TASMIYAH_COLS", "400")],
+    );
+    let w = big.lines().map(display_width).max().unwrap();
+    let (out, _e, _c) = run_with_env(
+        &["--style", "centered", "--phrase", "0"],
+        &[("TASMIYAH_COLS", &w.to_string())],
+    );
+    assert!(has_braille(&out), "{out}");
+    assert!(out.lines().all(|l| display_width(l) <= w), "{out}");
+}
+
+#[test]
+fn short_terminal_never_overflows() {
+    let (out, _e, _c) = run_with_env(
+        &["--style", "centered"],
+        &[("TASMIYAH_ROWS", "8"), ("TASMIYAH_COLS", "200")],
+    );
+    assert!(out.lines().count() <= 8, "{out}");
+}
+
+#[test]
+fn every_phrase_gets_art_at_80_cols() {
+    for i in 0..12 {
+        let (out, _e, code) = run(&["--style", "centered", "--phrase", &i.to_string()]);
+        assert_eq!(code, 0);
+        assert!(has_braille(&out), "phrase {i} has no art:\n{out}");
+    }
+}
+
+#[test]
+fn linux_console_gets_plain_line() {
+    let (out, _e, _c) = run_with_env(&["--style", "centered"], &[("TERM", "linux")]);
+    assert!(!has_braille(&out), "{out}");
+    assert!(out.contains("بِسْمِ"), "{out}");
+}
+
+#[test]
+fn no_color_art_has_no_escapes() {
+    let (out, _e, _c) = run(&["--style", "centered", "--no-color"]);
+    assert!(has_braille(&out));
+    assert!(!out.contains('\x1b'));
 }
 
 #[test]
@@ -367,7 +418,7 @@ fn malformed_config_does_not_crash() {
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(out.status.code(), Some(0));
     assert!(
-        stdout.contains("بِسْمِ"),
+        has_braille(&stdout),
         "malformed config must fall back to defaults:\n{stdout}"
     );
 }
@@ -389,22 +440,22 @@ fn piped_centered_output_has_no_leading_blank_lines() {
 
 #[test]
 fn rows_env_var_still_centers_vertically() {
-    // logo 6 + gap 1 + arabic 1 = 8 rows; (40 - 8) / 2 = 16
+    // 120 cols picks the 99x8 art: 8 rows + gap 1 = 9; (40 - 9) / 2 = 15
     let (stdout, _e, _c) = run_with_env(
         &["--style", "centered"],
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],
     );
-    assert_eq!(leading_blank_lines(&stdout), 16);
+    assert_eq!(leading_blank_lines(&stdout), 15);
 }
 
 #[test]
 fn rows_env_var_centers_with_translation() {
-    // 6 + 1 + 3 = 10 rows; (40 - 10) / 2 = 15
+    // 8 art rows + gap 1 + translit + english = 11; (40 - 11) / 2 = 14
     let (stdout, _e, _c) = run_with_env(
         &["--style", "centered", "--translation"],
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],
     );
-    assert_eq!(leading_blank_lines(&stdout), 15);
+    assert_eq!(leading_blank_lines(&stdout), 14);
 }
 
 #[test]
@@ -520,7 +571,7 @@ fn no_vcenter_flag_removes_top_padding() {
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],
     );
     assert_eq!(code, 0);
-    assert!(out.contains("بِسْمِ"), "nothing rendered:\n{out}");
+    assert!(has_braille(&out), "nothing rendered:\n{out}");
     assert_eq!(leading_blank_lines(&out), 0);
 }
 
@@ -543,7 +594,7 @@ fn config_vertical_center_false_removes_top_padding() {
     let out = cmd.output().expect("failed to execute tasmiyah binary");
     let _ = std::fs::remove_dir_all(&dir);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-    assert!(stdout.contains("بِسْمِ"), "nothing rendered:\n{stdout}");
+    assert!(has_braille(&stdout), "nothing rendered:\n{stdout}");
     assert_eq!(leading_blank_lines(&stdout), 0, "{stdout}");
 }
 

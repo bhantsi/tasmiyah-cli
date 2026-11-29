@@ -4,9 +4,9 @@
 //! `--style` flag (default: [`StyleKind::Centered`]).
 //!
 //! * [`classic`]  — the original box-drawing layout (v0.1.0).
-//! * [`centered`] — a large `BISMILLAH` ANSI-Shadow logo centered
-//!   vertically and horizontally in the terminal, with the Arabic /
-//!   transliteration / English lines beneath it.
+//! * [`centered`] — the phrase drawn as braille Arabic calligraphy
+//!   (generated art, see `arabic_art`) centered vertically and
+//!   horizontally, with optional transliteration / English beneath.
 //! * [`minimal`]  — three plain centered text lines, no decoration.
 //!
 //! Each style is implemented as a free `render()` function inside its
@@ -19,11 +19,9 @@ use crate::font::FontKind;
 use crate::phrases::Phrase;
 use crate::theme::Theme;
 
-#[allow(dead_code)] // used by centered.rs from Task 4
 pub(crate) mod arabic_art;
 #[cfg(test)]
 mod arabic_art_tests;
-mod art;
 mod centered;
 mod classic;
 mod minimal;
@@ -97,7 +95,7 @@ mod common {
 /// Render `phrase` to stdout using the style requested in `args`.
 ///
 /// `phrase_index` is the phrase's position in [`crate::phrases::PHRASES`];
-/// the centered style uses it to select the matching logo.
+/// the centered style uses it to select the matching braille art.
 pub fn render(
     args: &Args,
     theme: &Theme,
