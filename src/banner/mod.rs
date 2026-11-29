@@ -19,6 +19,10 @@ use crate::font::FontKind;
 use crate::phrases::Phrase;
 use crate::theme::Theme;
 
+#[allow(dead_code)] // used by centered.rs from Task 4
+pub(crate) mod arabic_art;
+#[cfg(test)]
+mod arabic_art_tests;
 mod art;
 mod centered;
 mod classic;

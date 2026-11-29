@@ -1,14 +1,17 @@
-//! Build-time artifact generator: shell completions + man page.
+//! Build-time generator. Needs `--features gen`.
 //!
-//! Usage: `cargo run --bin gen`
-//!
-//! Writes to `target/gen/`:
+//! * No args (`cargo run --features gen --bin gen`): shell completions + man
+//!   page, written to `target/gen/`:
 //!   completions/tasmiyah.{bash,zsh,fish,ps1} (+ elvish)
 //!   man/tasmiyah.1
-//!
-//! These are packaged into the release archives and referenced by the
-//! Homebrew formula.
+//!   These are packaged into the release archives and referenced by the
+//!   Homebrew formula.
+//! * `-- art` (`cargo run --features gen --bin gen -- art`): braille Arabic
+//!   art. Writes `src/banner/arabic_art.rs` (committed) and the review page
+//!   `target/gen/art-preview.html`, and prints each phrase's sizes.
 
+#[path = "gen/art.rs"]
+mod art;
 #[path = "gen/braille.rs"]
 mod braille;
 
@@ -21,24 +24,11 @@ use clap_mangen::Man;
 
 use tasmiyah_cli::cli::Args;
 
-/// Font used for the braille Arabic art.
-const ART_FONT: &[u8] = include_bytes!("../../assets/fonts/NotoKufiArabic-Black.ttf");
-
-/// Spike: render the Basmala at roughly 100 braille columns to stdout.
-fn art() {
-    let text = tasmiyah_cli::phrases::PHRASES[0].arabic;
-    // Width scales linearly with em size; calibrate from a probe render.
-    let probe = braille::render_phrase(ART_FONT, text, 40.0);
-    let em_dots = 40.0 * 200.0 / probe.width as f32;
-    let bmp = braille::render_phrase(ART_FONT, text, em_dots);
-    for row in braille::to_braille(&bmp) {
-        println!("{row}");
-    }
-}
-
 fn main() -> std::io::Result<()> {
     if std::env::args().nth(1).as_deref() == Some("art") {
-        art();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        art::write_art_module(&root.join("src/banner/arabic_art.rs"))?;
+        art::write_preview(&root.join("target/gen/art-preview.html"))?;
         return Ok(());
     }
     let out_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gen");
