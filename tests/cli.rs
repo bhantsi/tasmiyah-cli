@@ -303,11 +303,12 @@ fn art_fits_exact_width() {
 fn short_terminal_never_overflows() {
     let (out, _e, _c) = run_with_env(
         &["--style", "centered"],
-        &[("TASMIYAH_ROWS", "8"), ("TASMIYAH_COLS", "200")],
+        &[("TASMIYAH_ROWS", "10"), ("TASMIYAH_COLS", "200")],
     );
+    // 5-row Basmala + gap + translit + English = 8, plus the prompt line = 9.
     assert!(has_braille(&out), "{out}");
     // pick_art reserves one line for the shell prompt.
-    assert!(out.lines().count() <= 7, "{out}");
+    assert!(out.lines().count() <= 9, "{out}");
 }
 
 #[test]
@@ -464,12 +465,12 @@ fn piped_centered_output_has_no_leading_blank_lines() {
 
 #[test]
 fn rows_env_var_still_centers_vertically() {
-    // 120 cols picks the 99x8 art: 8 rows + gap 1 + English 1 = 10; (40 - 10) / 2 = 15
+    // 120 cols picks the 99x8 art: 8 rows + gap 1 + translit + English = 11; (40 - 11) / 2 = 14
     let (stdout, _e, _c) = run_with_env(
         &["--style", "centered"],
         &[("TASMIYAH_ROWS", "40"), ("TASMIYAH_COLS", "120")],
     );
-    assert_eq!(leading_blank_lines(&stdout), 15);
+    assert_eq!(leading_blank_lines(&stdout), 14);
 }
 
 #[test]
@@ -811,26 +812,8 @@ fn arabic_flag_accepted_after_doctor() {
 
 const ENGLISH: &str = "In the name of Allah, the Most Gracious, the Most Merciful";
 
-#[test]
-fn english_shows_by_default_centered() {
-    let (stdout, _stderr, code) = run(&[]);
-    assert_eq!(code, 0);
-    assert!(stdout.contains(ENGLISH), "english missing:\n{stdout}");
-    assert!(!stdout.contains("Bismillāh"), "translit shown:\n{stdout}");
-}
-
-#[test]
-fn english_shows_by_default_classic() {
-    let (stdout, _stderr, code) = run(&["--style", "classic"]);
-    assert_eq!(code, 0);
-    assert!(stdout.contains(ENGLISH), "english missing:\n{stdout}");
-    assert!(!stdout.contains("Bismillāh"), "translit shown:\n{stdout}");
-}
-
-#[test]
-fn translation_flag_adds_transliteration() {
-    let (stdout, _stderr, code) = run(&["-t"]);
-    assert_eq!(code, 0);
+/// Assert the Basmala's transliteration line comes before its English line.
+fn assert_translit_then_english(stdout: &str) {
     let lines: Vec<&str> = stdout.lines().collect();
     let t = lines
         .iter()
@@ -841,6 +824,29 @@ fn translation_flag_adds_transliteration() {
         .position(|l| l.contains(ENGLISH))
         .unwrap_or_else(|| panic!("english missing:\n{stdout}"));
     assert!(t < e, "translit must precede english:\n{stdout}");
+}
+
+#[test]
+fn transliteration_and_english_show_by_default_centered() {
+    let (stdout, _stderr, code) = run(&[]);
+    assert_eq!(code, 0);
+    assert_translit_then_english(&stdout);
+}
+
+#[test]
+fn transliteration_and_english_show_by_default_classic() {
+    let (stdout, _stderr, code) = run(&["--style", "classic"]);
+    assert_eq!(code, 0);
+    assert_translit_then_english(&stdout);
+}
+
+#[test]
+fn translation_flag_is_a_no_op_in_centered_and_classic() {
+    for style in ["centered", "classic"] {
+        let (plain, _e, _c) = run(&["--style", style]);
+        let (with_t, _e, _c) = run(&["--style", style, "-t"]);
+        assert_eq!(plain, with_t, "-t changed --style {style} output");
+    }
 }
 
 #[test]
