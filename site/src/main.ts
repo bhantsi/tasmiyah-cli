@@ -1,6 +1,7 @@
 import './styles.css';
 import { mountTerminal } from './demo/terminal';
 import { mountControls } from './demo/controls';
+import { announcement } from './demo/announce';
 import type { Manifest, PhraseOutputs } from './demo/data';
 import '@fontsource/reem-kufi/arabic-600.css';
 import '@fontsource/reem-kufi/600.css';
@@ -38,8 +39,7 @@ async function startDemo(panel: InstallPanel): Promise<void> {
   runner.onState((s) => {
     controls.set(s);
     panel.setState(s);
-    const p = manifest.phrases[s.phrase];
-    announce.textContent = `${p.translit} — ${p.english}. ${s.style} style, ${s.theme} theme.`;
+    announce.textContent = announcement(s, manifest.phrases);
   });
   if (import.meta.env.DEV) Object.assign(window, { __term: term });
   void runner.run('tasmiyah', { typed: true });

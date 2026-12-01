@@ -9,10 +9,11 @@ name: Site
 #   would break the demo is caught before the release that ships it.
 #
 # Deploys run on site changes to main, after every successful Release
-# workflow, and by hand. (The Release workflow publishes with GITHUB_TOKEN,
-# which doesn't fire `release` events for other workflows, so we listen for
-# the workflow finishing instead; `release: published` covers releases
-# published by hand.)
+# workflow, and by hand (Actions → Site → Run workflow). The Release workflow
+# publishes with GITHUB_TOKEN, which doesn't fire `release` events for other
+# workflows, so we listen for the workflow finishing instead. (A `release`
+# trigger would also run on the tag ref, which the github-pages environment
+# refuses to deploy by default.)
 # One-time setup: Settings → Pages → Source: "GitHub Actions".
 
 on:
@@ -22,8 +23,6 @@ on:
   workflow_run:
     workflows: [Release]
     types: [completed]
-  release:
-    types: [published]
   workflow_dispatch:
   pull_request:
     branches: [main]

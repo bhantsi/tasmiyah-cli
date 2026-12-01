@@ -211,7 +211,7 @@ legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin-bo
   background: none; border: 0; padding: 0.4rem 0.6rem; margin-bottom: -1px;
   color: var(--ink-soft); border-bottom: 2px solid transparent; font-size: var(--s-1);
 }
-.tabs [aria-selected='true'] { color: var(--ink); border-bottom-color: var(--iznik); font-weight: 700; }
+.tabs [aria-pressed='true'] { color: var(--ink); border-bottom-color: var(--iznik); font-weight: 700; }
 
 .code-block { position: relative; }
 .code {

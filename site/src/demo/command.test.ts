@@ -60,10 +60,23 @@ describe('parseCommand', () => {
     expect(demoError('tasmiyah --font nerd')).toBe('demo: `--font` works once you install tasmiyah');
     expect(demoError('tasmiyah --arabic=shaped')).toBe('demo: `--arabic` works once you install tasmiyah');
     expect(demoError('tasmiyah --no-vcenter')).toBe('demo: `--no-vcenter` works once you install tasmiyah');
-    expect(demoError('tasmiyah -x')).toBe('demo: `-x` works once you install tasmiyah');
   });
-  it('unexpected positional', () =>
-    expect(demoError('tasmiyah hello')).toBe('demo: `hello` works once you install tasmiyah'));
+  it('flags the real CLI doesn\'t have', () => {
+    expect(demoError('tasmiyah hello')).toBe("demo: tasmiyah doesn't take `hello` — try `tasmiyah --help`");
+    expect(demoError('tasmiyah --Help')).toBe("demo: tasmiyah doesn't take `--Help` — try `tasmiyah --help`");
+    expect(demoError('tasmiyah --no-color=true')).toBe("demo: tasmiyah doesn't take `--no-color=true` — try `tasmiyah --help`");
+    expect(demoError('tasmiyah -x')).toBe("demo: tasmiyah doesn't take `-x` — try `tasmiyah --help`");
+  });
+  it('repeated flags are refused, like the CLI', () => {
+    expect(demoError('tasmiyah -s classic -s minimal')).toBe('demo: --style can only be given once');
+    expect(demoError('tasmiyah -p 1 --phrase 2')).toBe('demo: --phrase can only be given once');
+    expect(demoError('tasmiyah -r -r')).toBe('demo: --random can only be given once');
+  });
+  it('-p=1 means phrase 1, like clap', () => expect(parseCommand('tasmiyah -p=1', P)).toEqual(run({ phrase: 1 })));
+  it('bad values are refused even with --list', () =>
+    expect(demoError('tasmiyah --list --style bogus')).toBe('demo: --style takes centered, classic or minimal'));
+  it('--list wins over doctor, like the CLI', () =>
+    expect(parseCommand('tasmiyah --list doctor', P)).toEqual({ kind: 'list', noColor: false }));
   it('unterminated quote never throws', () => expect(parseCommand('tasmiyah -p "Mā', P).kind).toBe('demo-error'));
 });
 

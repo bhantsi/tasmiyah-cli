@@ -88,7 +88,12 @@ export class Runner {
   async runPaste(text: string): Promise<void> {
     const lines = text.split(/\r\n|\r|\n/);
     if (lines.at(-1) === '') lines.pop();
-    for (const l of lines) await this.run(l);
+    for (const l of lines) {
+      const done = this.run(l);
+      const mine = this.generation; // run() claimed this synchronously
+      await done;
+      if (this.generation !== mine) return; // a click took over: stop pasting
+    }
   }
 
   /** Raw keystrokes from the terminal. */
@@ -126,6 +131,9 @@ export class Runner {
       case '\x0c':
         return this.run('clear', { echoed: true });
     }
+    // Other keys arrive as escape sequences (←/→, Home/End, Delete, Alt+…).
+    // The demo has no cursor movement, so ignore them rather than type them.
+    if (data.startsWith('\x1b')) return;
     const text = data.replace(/[\r\n]+$/, '');
     const printable = [...text].filter((c) => c >= ' ' && c !== '\x7f').join('');
     if (printable) {

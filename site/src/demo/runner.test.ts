@@ -161,4 +161,25 @@ describe('Runner', () => {
     await runner.input('\r');
     expect(screen.text).not.toContain('<P9 ');
   });
+
+  it('ignores cursor, Home/End, Delete and Alt keys instead of typing their bytes', async () => {
+    const { screen, runner } = setup();
+    for (const k of ['tasmiyah -p 2', '\x1b[D', '\x1b[C', '\x1b[H', '\x1b[F', '\x1b[3~', '\x1bb', '\x1bOH']) await runner.input(k);
+    expect(screen.text).not.toMatch(/\[D|\[C|\[3~|OH/);
+    await runner.input('\r');
+    expect(screen.text).toContain('<P2 ');
+  });
+
+  it('a click during a multi-line paste wins over the remaining lines', async () => {
+    const slow = (i: number) => new Promise<PhraseOutputs>((r) => setTimeout(() => r(outputsFor(i)), 5));
+    const { runner } = setup({ load: slow });
+    const states: DemoState[] = [];
+    runner.onState((s) => states.push(s));
+    const paste = runner.runPaste('tasmiyah -p 1\ntasmiyah -p 2\ntasmiyah -p 3');
+    await new Promise((r) => setTimeout(r, 1)); // first pasted line is still loading
+    const click = runner.run('tasmiyah -p 5', { typed: true });
+    await Promise.all([paste, click]);
+    expect(states.at(-1)?.phrase).toBe(5);
+  });
 });
+

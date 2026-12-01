@@ -16,27 +16,31 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   return node;
 }
 
-/** A code block with a copy button that reports what happened. */
+/**
+ * A code block with a copy button. The outcome shows on the button and is
+ * announced through the page's `[data-copy-status]` live region.
+ */
 export function codeBlock(code: string): HTMLElement {
   const pre = el('pre', { className: 'code' }, el('code', { textContent: code }));
   const button = el('button', { type: 'button', className: 'copy', textContent: 'Copy' });
-  button.setAttribute('aria-label', 'Copy to clipboard');
   button.addEventListener('click', async () => {
     const how = await copyText(code, pre.querySelector('code')!);
     button.textContent = how === 'copied' ? 'Copied ✓' : 'Press Ctrl/⌘+C';
+    const status = document.querySelector('[data-copy-status]');
+    if (status) status.textContent = how === 'copied' ? 'Copied to clipboard.' : 'Selected — press Ctrl/⌘+C to copy.';
     setTimeout(() => (button.textContent = 'Copy'), 2500);
   });
   return el('div', { className: 'code-block' }, pre, button);
 }
 
+/** A row of pressed-state buttons (one per OS or shell). */
 function tabs<T extends string>(label: string, items: { id: T; label: string }[], current: T, onPick: (id: T) => void): HTMLElement {
   const list = el('div', { className: 'tabs' });
-  list.setAttribute('role', 'tablist');
+  list.setAttribute('role', 'group');
   list.setAttribute('aria-label', label);
   for (const it of items) {
     const b = el('button', { type: 'button', textContent: it.label });
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', String(it.id === current));
+    b.setAttribute('aria-pressed', String(it.id === current));
     b.addEventListener('click', () => onPick(it.id));
     list.append(b);
   }

@@ -21,6 +21,10 @@ export const DEFAULT_STATE: DemoState = { phrase: 0, style: 'centered', theme: '
 
 const demo = (message: string): Parsed => ({ kind: 'demo-error', message: `demo: ${message}` });
 const needsInstall = (word: string): Parsed => demo(`\`${word}\` works once you install tasmiyah`);
+const notAnOption = (word: string): Parsed => demo(`tasmiyah doesn't take \`${word}\` — try \`tasmiyah --help\``);
+/** Real CLI options the demo can't show (they depend on your terminal or fonts). */
+const REAL_ONLY = new Set(['--font', '-f', '--arabic', '--no-vcenter']);
+const unknown = (word: string): Parsed => (REAL_ONLY.has(word) ? needsInstall(word) : notAnOption(word));
 const STYLE_HELP = demo('--style takes centered, classic or minimal');
 const THEME_HELP = demo('--theme takes gold, ocean, rose or mono');
 
@@ -79,6 +83,17 @@ export function parseCommand(line: string, phrases: PhraseMeta[]): Parsed {
 
   const f: Flags = { random: false, noColor: false, translation: false, list: false, help: false, version: false, doctor: false };
   const missing = new Set<'phrase' | 'style' | 'theme'>();
+  const seen = new Set<string>();
+  /** clap refuses a flag given twice; so does the demo. Returns an error or null. */
+  const once = (flag: string): Parsed | null => {
+    if (seen.has(flag)) return demo(`${flag} can only be given once`);
+    seen.add(flag);
+    return null;
+  };
+  const LONG_NAME: Record<string, string> = {
+    noColor: '--no-color', translation: '--translation', random: '--random', list: '--list',
+    help: '--help', version: '--version', phrase: '--phrase', style: '--style', theme: '--theme',
+  };
 
   for (let i = 0; i < rest.length; i++) {
     const w = rest[i];
@@ -86,40 +101,47 @@ export function parseCommand(line: string, phrases: PhraseMeta[]): Parsed {
       const eq = w.indexOf('=');
       const name = eq >= 0 ? w.slice(0, eq) : w;
       if (LONG_BOOL[name] && eq < 0) {
+        const dup = once(LONG_NAME[LONG_BOOL[name]]);
+        if (dup) return dup;
         (f[LONG_BOOL[name]] as boolean) = true;
       } else if (LONG_VALUE[name]) {
+        const dup = once(LONG_NAME[LONG_VALUE[name]]);
+        if (dup) return dup;
         const value = eq >= 0 ? w.slice(eq + 1) : rest[++i];
         if (value === undefined) missing.add(LONG_VALUE[name]);
         else f[LONG_VALUE[name]] = value;
       } else {
-        return needsInstall(name);
+        return unknown(LONG_BOOL[name] ? w : name);
       }
     } else if (w.startsWith('-') && w.length > 1) {
       for (let j = 1; j < w.length; j++) {
         const c = w[j];
         if (SHORT_BOOL[c]) {
+          const dup = once(LONG_NAME[SHORT_BOOL[c]]);
+          if (dup) return dup;
           (f[SHORT_BOOL[c]] as boolean) = true;
         } else if (SHORT_VALUE[c]) {
-          const tail = w.slice(j + 1);
+          const dup = once(LONG_NAME[SHORT_VALUE[c]]);
+          if (dup) return dup;
+          const tail = w.slice(j + 1).replace(/^=/, '');
           const value = tail !== '' ? tail : rest[++i];
           if (value === undefined) missing.add(SHORT_VALUE[c]);
           else f[SHORT_VALUE[c]] = value;
           break;
         } else {
-          return needsInstall(`-${c}`);
+          return unknown(`-${c}`);
         }
       }
     } else if (w === 'doctor' && !f.doctor) {
       f.doctor = true;
     } else {
-      return needsInstall(w);
+      return unknown(w);
     }
   }
 
+  // clap acts on --help / --version before checking other values.
   if (f.help) return { kind: 'help', noColor: f.noColor };
   if (f.version) return { kind: 'version', noColor: f.noColor };
-  if (f.doctor) return { kind: 'doctor' };
-  if (f.list) return { kind: 'list', noColor: f.noColor };
 
   if (missing.has('style')) return STYLE_HELP;
   if (missing.has('theme')) return THEME_HELP;
@@ -140,6 +162,8 @@ export function parseCommand(line: string, phrases: PhraseMeta[]): Parsed {
     if ('error' in found) return demo(`no phrase called '${f.phrase}' — try \`tasmiyah --list\``);
     state.phrase = found.ok;
   }
+  if (f.list) return { kind: 'list', noColor: f.noColor };
+  if (f.doctor) return { kind: 'doctor' };
   return { kind: 'run', state, random: f.random, noColor: f.noColor };
 }
 
