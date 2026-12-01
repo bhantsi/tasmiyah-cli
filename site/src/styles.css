@@ -84,7 +84,13 @@ code { font-family: var(--mono); font-size: 0.9em; }
   display: inline-flex; align-items: center; gap: 0.45rem;
   font: 600 var(--s1) / 1 var(--display); color: var(--ink); text-decoration: none;
 }
-.mark { width: 1.4rem; height: 1.4rem; fill: var(--gold-ink); }
+.mark { width: 1.6rem; height: 1.6rem; }
+.mark-arch { fill: none; stroke: var(--gold-ink); stroke-width: 2.2; stroke-linejoin: round; }
+.mark-prompt { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: square; }
+/* The cursor blinks a few times on load, then stays lit. */
+.mark-cursor { fill: var(--gold-ink); animation: cursor-blink 1.1s steps(1) 0.6s 3; }
+@keyframes cursor-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mark-cursor { animation: none; } }
 .site-header nav { display: flex; gap: 1.25rem; font-size: var(--s-1); }
 .site-header nav a { color: var(--ink-soft); text-decoration: none; }
 .site-header nav a:hover { color: var(--ink); text-decoration: underline; }
