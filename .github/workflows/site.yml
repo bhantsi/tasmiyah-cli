@@ -1,0 +1,117 @@
+name: Site
+
+# Builds the landing page (site/) and deploys it to GitHub Pages.
+#
+# The demo replays output recorded from the real `tasmiyah` binary:
+# * deploys record the latest *released* binary, so the demo always shows
+#   what `cargo install` / `brew install` gives a visitor today;
+# * pull requests record a binary built from the PR, so a CLI change that
+#   would break the demo is caught before the release that ships it.
+#
+# Deploys run on site changes to main, after every successful Release
+# workflow, and by hand (Actions → Site → Run workflow). The Release workflow
+# publishes with GITHUB_TOKEN, which doesn't fire `release` events for other
+# workflows, so we listen for the workflow finishing instead. (A `release`
+# trigger would also run on the tag ref, which the github-pages environment
+# refuses to deploy by default.)
+# One-time setup: Settings → Pages → Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['site/**', 'src/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/site.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build site
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+
+    steps:
+      # No later step needs git credentials, and PR code runs here (npm
+      # install scripts, cargo build scripts, the CLI) — don't leave the token
+      # in .git/config.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        run: npm ci
+
+      # Pull requests: record the CLI as changed by this PR.
+      - name: Install Rust toolchain
+        if: github.event_name == 'pull_request'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        if: github.event_name == 'pull_request'
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build tasmiyah from this PR
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        run: |
+          cargo build --release --bin tasmiyah
+          mkdir -p site/.bin
+          cp target/release/tasmiyah site/.bin/tasmiyah
+
+      # Deploys: record the latest release.
+      - name: Download the latest released tasmiyah
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run fetch-binary
+
+      - name: Record the demo output
+        run: npm run prerender
+
+      - name: Test
+        env:
+          TASMIYAH_BIN: .bin/tasmiyah
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    name: deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

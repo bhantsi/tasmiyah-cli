@@ -1,4 +1,11 @@
-# 🌙 Tasmiyah-CLI
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="tasmiyah logo: a gold mihrab arch framing a shell prompt and cursor" width="96" height="96">
+  </picture>
+</p>
+
+# Tasmiyah-CLI
 
 > A beautiful, fast terminal greeting that prints **Bismillah** and other Islamic phrases — written in Rust.
 
@@ -11,6 +18,10 @@
 
 <p align="center">
   <img src="docs/assets/demo.png" alt="tasmiyah-cli output: the Basmala drawn large in Arabic as gold braille-dot art, with its transliteration and English meaning underneath" width="720">
+</p>
+
+<p align="center">
+  <a href="https://bhantsi.github.io/tasmiyah-cli/"><strong>▶ Try it in your browser</strong></a> — every phrase, style and theme, before you install.
 </p>
 
 ---
