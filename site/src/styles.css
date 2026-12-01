@@ -3,4 +3,28 @@
   src: url('/fonts/DejaVuSansMono.ttf') format('truetype');
   font-display: block;
 }
-body { background: #111; margin: 24px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+body { margin: 0; font-family: system-ui, sans-serif; }
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.5rem; padding: 1.5rem; }
+.demo-terminal { background: #0f1115; border-radius: 10px; padding: 0.5rem 0.75rem 0.75rem; min-width: 0; }
+.term-chrome { display: flex; gap: 6px; padding: 4px 0 8px; }
+.term-chrome span { width: 11px; height: 11px; border-radius: 50%; background: #3a3d44; }
+.demo-controls { display: grid; gap: 1rem; align-content: start; }
+.phrases { display: grid; gap: 0.25rem; max-height: 22rem; overflow-y: auto; }
+.phrase { display: grid; grid-template-columns: auto 1fr; column-gap: 0.5rem; }
+.phrase input { grid-row: span 3; }
+.phrase-ar { font-size: 1.2rem; text-align: right; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 767px) {
+  .demo { grid-template-columns: 1fr; padding: 0.75rem; }
+}
+.term-pre {
+  margin: 0; font-family: 'Tasmiyah Mono', monospace; line-height: 1.2;
+  color: #e6e1d6; white-space: pre; overflow: hidden auto; height: 16em;
+  /* Keep the CLI's pre-shaped Arabic in the order it was printed. */
+  unicode-bidi: bidi-override; direction: ltr;
+}
+.term-pre .cell { display: inline-block; width: 1ch; text-align: center; }

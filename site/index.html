@@ -3,10 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tasmiyah — font spike</title>
+    <title>tasmiyah — start every terminal with Bismillah</title>
   </head>
   <body>
-    <div id="term"></div>
+    <main>
+      <section class="demo" aria-labelledby="demo-title">
+        <h2 id="demo-title" class="visually-hidden">Try it</h2>
+        <div class="demo-terminal">
+          <div class="term-chrome" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div id="term"></div>
+          <p class="visually-hidden" aria-live="polite" data-announce></p>
+        </div>
+        <form class="demo-controls" data-controls aria-label="Demo options" onsubmit="return false">
+          <fieldset>
+            <legend>Phrase</legend>
+            <div class="phrases" data-phrases></div>
+          </fieldset>
+          <fieldset>
+            <legend>Style</legend>
+            <div class="chips" data-styles></div>
+            <label class="toggle"><input type="checkbox" name="translation" /> Show meaning in minimal (<code>-t</code>)</label>
+          </fieldset>
+          <fieldset>
+            <legend>Theme</legend>
+            <div class="chips" data-themes></div>
+          </fieldset>
+          <button type="button" class="random" data-random>🎲 Random phrase</button>
+        </form>
+      </section>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

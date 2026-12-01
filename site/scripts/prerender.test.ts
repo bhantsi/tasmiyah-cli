@@ -42,5 +42,12 @@ describe.skipIf(!runnable)('prerender (needs TASMIYAH_BIN on Linux)', () => {
     expect(p0[outputKey('minimal', 'ocean', 80, false)]).not.toContain('In the name of Allah');
   });
 
+  it('shapes the plain-Arabic fallback too (xterm has no BiDi)', () => {
+    const narrow = p0[outputKey('centered', 'gold', 60, false)];
+    expect(narrow).not.toContain('⣿');
+    expect(narrow).toMatch(/[\uFB50-\uFDFF\uFE70-\uFEFF]/);
+    expect(narrow).not.toMatch(/[\u0628\u0633\u0645]/); // no unshaped beh/seen/meem
+  });
+
   it('stays within the size budget', () => expect(gzipBytes).toBeLessThanOrEqual(500_000));
 });

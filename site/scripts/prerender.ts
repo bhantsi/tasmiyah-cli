@@ -12,8 +12,12 @@ import type { PhraseMeta } from '../src/demo/phrases';
 export const BREAKPOINTS = [60, 80, 100, 120];
 export const SIZE_BUDGET = 500_000;
 
-/** Classic and minimal print plain Arabic; xterm.js has no BiDi, so shape it. */
-const styleArgs = (style: Style) => (style === 'centered' ? ['-s', style] : ['-s', style, '--arabic', 'shaped']);
+/**
+ * Every style can print plain Arabic (classic, minimal, and centered when the
+ * art doesn't fit); xterm.js has no BiDi, so always pre-shape it. The braille
+ * art itself is unaffected.
+ */
+const styleArgs = (style: Style) => ['-s', style, '--arabic', 'shaped'];
 
 const lines = (s: string) => s.split(/\r?\n/);
 
