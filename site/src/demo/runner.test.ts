@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Runner, type Screen } from './runner';
+import { CLEAR_SCREEN, Runner, terminalScreen, type Screen } from './runner';
 import { outputKey, type Manifest, type PhraseOutputs } from './data';
 import type { DemoState } from './command';
 import { P } from '../test/fixtures';
@@ -180,6 +180,39 @@ describe('Runner', () => {
     const click = runner.run('tasmiyah -p 5', { typed: true });
     await Promise.all([paste, click]);
     expect(states.at(-1)?.phrase).toBe(5);
+  });
+
+  it('Ctrl+C interrupts a run that is still loading', async () => {
+    let release: (o: PhraseOutputs) => void = () => {};
+    const load = (i: number) =>
+      i === 1 ? new Promise<PhraseOutputs>((r) => (release = r)) : Promise.resolve(outputsFor(i));
+    const { screen, runner } = setup({ load });
+    const pending = runner.run('tasmiyah -p 1', { echoed: true });
+    await runner.input('\x03');
+    expect(screen.text).toContain('^C');
+    release(outputsFor(1));
+    await pending;
+    expect(screen.text).not.toContain('<P1 ');
+    await runner.input('tasmiyah -p 2\r');
+    expect(screen.text).toContain('<P2 ');
+  });
+
+  it('a terminal narrower than every recording gets a demo: line, not wrapped art', async () => {
+    const { screen, runner } = setup({ cols: 40 });
+    await runner.run('tasmiyah');
+    expect(screen.text).toContain('demo: this window is too narrow for the output — widen it');
+    expect(screen.text).not.toContain('<P0 ');
+  });
+});
+
+describe('terminalScreen', () => {
+  it('clears with escape sequences queued behind earlier writes', () => {
+    const writes: string[] = [];
+    const s = terminalScreen({ write: (d: string) => writes.push(d) });
+    s.write('output');
+    s.clear();
+    expect(writes).toEqual(['output', CLEAR_SCREEN]);
+    expect(CLEAR_SCREEN).toBe('\x1b[H\x1b[2J\x1b[3J');
   });
 });
 

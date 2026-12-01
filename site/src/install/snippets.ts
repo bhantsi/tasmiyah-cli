@@ -5,7 +5,7 @@ import type { PhraseMeta } from '../demo/phrases';
 
 export type Os = 'macos' | 'linux' | 'windows';
 export type Shell = 'bash' | 'zsh' | 'fish' | 'powershell' | 'nushell';
-export type InstallStep = { title: string; code?: string; href?: string; notes?: string[] };
+export type InstallStep = { title: string; code?: string; links?: { href: string; text: string }[]; notes?: string[] };
 
 export const OSES: { id: Os; label: string }[] = [
   { id: 'macos', label: 'macOS' },
@@ -20,7 +20,8 @@ export const SHELLS: { id: Shell; label: string }[] = [
   { id: 'nushell', label: 'Nushell' },
 ];
 
-const RELEASES = 'https://github.com/bhantsi/tasmiyah-cli/releases/latest/download';
+const LATEST_RELEASE = 'https://github.com/bhantsi/tasmiyah-cli/releases/latest';
+const RELEASES = `${LATEST_RELEASE}/download`;
 
 export function detectOs(userAgent: string): Os {
   if (/Windows/i.test(userAgent)) return 'windows';
@@ -38,8 +39,9 @@ export function installSteps(os: Os): InstallStep[] {
     case 'linux':
       return [
         {
-          title: 'Prebuilt binary (any distro)',
+          title: 'Prebuilt binary (Linux x86_64)',
           code: `curl -L ${RELEASES}/tasmiyah-x86_64-unknown-linux-musl.tar.gz \\\n  | tar -xz\nsudo install -m 755 tasmiyah /usr/local/bin/tasmiyah`,
+          links: [{ href: LATEST_RELEASE, text: 'ARM64 or another architecture? Pick your archive from the latest release' }],
         },
         BREW,
         CARGO,
@@ -48,7 +50,7 @@ export function installSteps(os: Os): InstallStep[] {
       return [
         {
           title: 'Download for Windows',
-          href: `${RELEASES}/tasmiyah-x86_64-pc-windows-msvc.zip`,
+          links: [{ href: `${RELEASES}/tasmiyah-x86_64-pc-windows-msvc.zip`, text: 'Download tasmiyah for Windows (.zip)' }],
           notes: [
             'Extract the zip.',
             'Move tasmiyah.exe to a folder such as %USERPROFILE%\\bin.',
@@ -63,7 +65,7 @@ export function installSteps(os: Os): InstallStep[] {
 const POSIX_RC =
   'if [ -x "$HOME/.cargo/bin/tasmiyah" ]; then "$HOME/.cargo/bin/tasmiyah"\nelif command -v tasmiyah >/dev/null 2>&1; then tasmiyah; fi';
 
-export function rcSnippet(shell: Shell): { file: string; code: string } {
+export function rcSnippet(shell: Shell): { file: string; code: string; note?: string } {
   switch (shell) {
     case 'bash':
       return { file: '~/.bashrc', code: POSIX_RC };
@@ -74,7 +76,12 @@ export function rcSnippet(shell: Shell): { file: string; code: string } {
     case 'powershell':
       return { file: '$PROFILE', code: 'if (Get-Command tasmiyah -ErrorAction SilentlyContinue) {\n    tasmiyah\n}' };
     case 'nushell':
-      return { file: '~/.config/nushell/config.nu', code: 'if (which tasmiyah | is-not-empty) { tasmiyah }' };
+      // Nushell's config location differs per OS; it reports its own.
+      return {
+        file: '$nu.config-path',
+        code: 'if (which tasmiyah | is-not-empty) { tasmiyah }',
+        note: 'Run $nu.config-path in Nushell to see where that file is on your system.',
+      };
   }
 }
 

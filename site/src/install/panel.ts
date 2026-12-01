@@ -41,7 +41,13 @@ function tabs<T extends string>(label: string, items: { id: T; label: string }[]
   for (const it of items) {
     const b = el('button', { type: 'button', textContent: it.label });
     b.setAttribute('aria-pressed', String(it.id === current));
-    b.addEventListener('click', () => onPick(it.id));
+    b.addEventListener('click', () => {
+      const hadFocus = document.activeElement === b;
+      onPick(it.id);
+      // The row was re-rendered; keep keyboard users on the button they pressed.
+      if (hadFocus)
+        document.querySelector<HTMLButtonElement>(`[role="group"][aria-label="${label}"] [aria-pressed="true"]`)?.focus();
+    });
     list.append(b);
   }
   return list;
@@ -63,7 +69,7 @@ export function mountInstallPanel(root: HTMLElement, os: Os): InstallPanel {
         el('div', { className: 'step' },
           el('h4', { textContent: s.title }),
           ...(s.code ? [codeBlock(s.code)] : []),
-          ...(s.href ? [el('a', { className: 'download', href: s.href, textContent: 'Download tasmiyah for Windows (.zip)' })] : []),
+          ...(s.links ?? []).map((l) => el('p', {}, el('a', { className: 'download', href: l.href, textContent: l.text }))),
           ...(s.notes ? [el('ol', {}, ...s.notes.map((n) => el('li', { textContent: n })))] : []),
         ),
       ),
@@ -76,6 +82,7 @@ export function mountInstallPanel(root: HTMLElement, os: Os): InstallPanel {
       tabs('Shell', SHELLS, shell, (id) => { shell = id; renderRc(); }),
       el('p', {}, 'Add this to ', el('code', { textContent: rc.file }), ':'),
       codeBlock(rc.code),
+      ...(rc.note ? [el('p', { className: 'muted', textContent: rc.note })] : []),
     );
   };
 

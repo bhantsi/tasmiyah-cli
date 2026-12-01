@@ -41,7 +41,12 @@ jobs:
         working-directory: site
 
     steps:
+      # No later step needs git credentials, and PR code runs here (npm
+      # install scripts, cargo build scripts, the CLI) — don't leave the token
+      # in .git/config.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:

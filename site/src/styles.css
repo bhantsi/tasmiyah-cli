@@ -137,6 +137,8 @@ main > section { max-width: 82rem; margin: 0 auto; padding: 0 var(--gutter); }
 
 /* Controls */
 .demo-controls { display: grid; gap: 1.25rem; }
+/* Author display rules beat [hidden]; keep hidden controls hidden. */
+.demo-controls[hidden] { display: none; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin-bottom: 0.5rem; padding: 0; }
 

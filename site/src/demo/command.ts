@@ -28,14 +28,25 @@ const unknown = (word: string): Parsed => (REAL_ONLY.has(word) ? needsInstall(wo
 const STYLE_HELP = demo('--style takes centered, classic or minimal');
 const THEME_HELP = demo('--theme takes gold, ocean, rose or mono');
 
-/** Split like a POSIX shell: whitespace, '…' and "…" quoting. Null on an open quote. */
+/**
+ * Split like a POSIX shell: whitespace, '…' and "…" quoting, and backslash
+ * escapes (outside quotes, and before $ ` " \\ inside double quotes; single
+ * quotes keep backslashes literal). Null on an open quote.
+ */
 function tokenize(line: string): string[] | null {
   const out: string[] = [];
   let cur = '';
   let inWord = false;
   let quote: '"' | "'" | null = null;
-  for (const ch of line) {
-    if (quote) {
+  const chars = [...line];
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const next = chars[i + 1];
+    if (ch === '\\' && quote !== "'" && next !== undefined && (quote === null || '$`"\\'.includes(next))) {
+      cur += next;
+      inWord = true;
+      i++;
+    } else if (quote) {
       if (ch === quote) quote = null;
       else cur += ch;
     } else if (ch === '"' || ch === "'") {

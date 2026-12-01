@@ -10,6 +10,14 @@ export interface Screen {
   clear(): void;
 }
 
+/** Clear screen, scrollback and home the cursor — as bytes, so it stays in order with earlier writes. */
+export const CLEAR_SCREEN = '\x1b[H\x1b[2J\x1b[3J';
+
+/** A Screen over anything with an ordered write(), e.g. an xterm.js Terminal. */
+export function terminalScreen(t: { write(data: string): void }): Screen {
+  return { write: (s) => t.write(s), clear: () => t.write(CLEAR_SCREEN) };
+}
+
 export type RunnerOptions = {
   /** Current on-screen width in columns. */
   cols: () => number;
@@ -98,6 +106,7 @@ export class Runner {
 
   /** Raw keystrokes from the terminal. */
   async input(data: string): Promise<void> {
+    if (data === '\x03') return this.interrupt();
     if (this.busy) return;
     if (data.length > 1 && /[\r\n]/.test(data.replace(/[\r\n]+$/, '')) ) {
       return this.runPaste(this.line + data);
@@ -124,10 +133,6 @@ export class Runner {
         this.screen.write(ERASE_LINE + PROMPT + this.line);
         return;
       }
-      case '\x03':
-        this.line = '';
-        this.screen.write('^C\r\n' + PROMPT);
-        return;
       case '\x0c':
         return this.run('clear', { echoed: true });
     }
@@ -141,6 +146,14 @@ export class Runner {
       this.screen.write(printable);
     }
     if (text !== data) return this.input('\r');
+  }
+
+  /** Ctrl+C: abandon any run in flight (it can no longer print) and any typed input. */
+  private interrupt(): void {
+    this.generation++;
+    this.busy = false;
+    this.line = '';
+    this.screen.write('^C\r\n' + PROMPT);
   }
 
   private phraseFile(i: number): Promise<PhraseOutputs> {
@@ -184,7 +197,10 @@ export class Runner {
           return DEMO_STYLE(`demo: couldn't load the recorded output — see the screenshot at ${SCREENSHOT_URL}`);
         }
         if (!live()) return null;
-        const bp = pickBreakpoint(this.opts.cols(), this.manifest.breakpoints);
+        const cols = this.opts.cols();
+        if (cols < Math.min(...this.manifest.breakpoints))
+          return DEMO_STYLE('demo: this window is too narrow for the output — widen it');
+        const bp = pickBreakpoint(cols, this.manifest.breakpoints);
         const bytes = outputs[outputKey(state.style, state.theme, bp, state.translation)];
         if (bytes === undefined) return DEMO_STYLE("demo: that combination wasn't recorded");
         for (const cb of this.listeners) cb(state);

@@ -37,3 +37,20 @@ it('OS and shell switches are pressed-state buttons, not a half tab pattern', ()
   ]);
   expect(document.querySelector('[data-install] [role="group"]')?.getAttribute('aria-label')).toBe('Operating system');
 });
+
+it('keeps keyboard focus on the OS switch after choosing it', () => {
+  mountInstallPanel(document.querySelector('[data-install-panel]')!, 'linux');
+  const mac = [...document.querySelectorAll<HTMLButtonElement>('[data-install] [aria-pressed]')].find((b) => b.textContent === 'macOS')!;
+  mac.focus();
+  mac.click();
+  expect(document.activeElement?.textContent).toBe('macOS');
+  expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true');
+});
+
+it('keeps keyboard focus on the shell switch after choosing it', () => {
+  mountInstallPanel(document.querySelector('[data-install-panel]')!, 'linux');
+  const fish = [...document.querySelectorAll<HTMLButtonElement>('[data-rc] [aria-pressed]')].find((b) => b.textContent === 'fish')!;
+  fish.focus();
+  fish.click();
+  expect(document.activeElement?.textContent).toBe('fish');
+});

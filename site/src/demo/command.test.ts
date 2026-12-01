@@ -22,6 +22,12 @@ describe('parseCommand', () => {
 
   it('quoted values, --flag=value, extra spaces', () =>
     expect(parseCommand('  tasmiyah   -p "Mā shāʾ Allāh"  --theme=ocean', P)).toEqual(run({ phrase: 4, theme: 'ocean' })));
+  it('backslash-escaped spaces, like a shell', () =>
+    expect(parseCommand('tasmiyah -p Mā\\ shāʾ\\ Allāh', P)).toEqual(run({ phrase: 4 })));
+  it('backslash escapes inside double quotes', () =>
+    expect(demoError('tasmiyah -p "x\\"y"')).toBe("demo: no phrase called 'x\"y' — try `tasmiyah --list`"));
+  it('backslashes are literal inside single quotes', () =>
+    expect(demoError("tasmiyah -p 'x\\y'")).toBe("demo: no phrase called 'x\\y' — try `tasmiyah --list`"));
   it('single quotes', () => expect(parseCommand("tasmiyah --phrase 'all'", P)).toEqual(run({ phrase: 3 })));
   it('-pVALUE', () => expect(parseCommand('tasmiyah -p1', P)).toEqual(run({ phrase: 1 })));
   it('--phrase=1', () => expect(parseCommand('tasmiyah --phrase=1', P)).toEqual(run({ phrase: 1 })));

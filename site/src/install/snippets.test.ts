@@ -18,8 +18,13 @@ describe('installSteps (verbatim from README)', () => {
     expect(installSteps('linux').map((s) => s.code).join('\n')).toContain(
       'curl -L https://github.com/bhantsi/tasmiyah-cli/releases/latest/download/tasmiyah-x86_64-unknown-linux-musl.tar.gz \\\n  | tar -xz\nsudo install -m 755 tasmiyah /usr/local/bin/tasmiyah',
     ));
+  it('the Linux prebuilt is labelled x86_64 and points other architectures at the releases', () => {
+    const step = installSteps('linux')[0];
+    expect(step.title).toBe('Prebuilt binary (Linux x86_64)');
+    expect(step.links).toEqual([{ href: 'https://github.com/bhantsi/tasmiyah-cli/releases/latest', text: 'ARM64 or another architecture? Pick your archive from the latest release' }]);
+  });
   it('Windows links the release zip', () =>
-    expect(installSteps('windows')[0].href).toBe(
+    expect(installSteps('windows')[0].links?.[0].href).toBe(
       'https://github.com/bhantsi/tasmiyah-cli/releases/latest/download/tasmiyah-x86_64-pc-windows-msvc.zip',
     ));
   it('every OS ends with cargo', () => {
@@ -38,6 +43,10 @@ describe('rcSnippet (verbatim from USER_GUIDE § Shell Integration)', () => {
   it('powershell', () =>
     expect(rcSnippet('powershell')).toEqual({ file: '$PROFILE', code: 'if (Get-Command tasmiyah -ErrorAction SilentlyContinue) {\n    tasmiyah\n}' }));
   it('nushell', () => expect(rcSnippet('nushell').code).toBe('if (which tasmiyah | is-not-empty) { tasmiyah }'));
+  it('nushell points at $nu.config-path, which differs per OS', () => {
+    expect(rcSnippet('nushell').file).toBe('$nu.config-path');
+    expect(rcSnippet('nushell').note).toBe('Run $nu.config-path in Nushell to see where that file is on your system.');
+  });
   it('default shell per OS', () => {
     expect(defaultShell('macos')).toBe('zsh');
     expect(defaultShell('linux')).toBe('bash');

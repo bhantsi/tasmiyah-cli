@@ -7,7 +7,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import type { Terminal } from '@xterm/xterm';
 import { createTerminal } from './xterm';
 import { PreScreen } from './pre-screen';
-import { Runner, type Screen } from './runner';
+import { Runner, terminalScreen } from './runner';
 import { CELL_EM, interactiveTerminal, terminalFontSize } from './layout';
 import type { Manifest, PhraseOutputs } from './data';
 
@@ -60,8 +60,7 @@ export async function mountTerminal(
     fitAddon.fit();
   }).observe(el);
 
-  const screen: Screen = { write: (s) => term.write(s), clear: () => term.clear() };
-  const runner = new Runner(screen, load, manifest, { cols: () => term.cols, typeDelayMs });
+  const runner = new Runner(terminalScreen(term), load, manifest, { cols: () => term.cols, typeDelayMs });
   // Tab moves focus on, as everywhere else on the page — no keyboard trap.
   term.attachCustomKeyEventHandler((e) => e.key !== 'Tab');
   term.onData((d) => void runner.input(d));

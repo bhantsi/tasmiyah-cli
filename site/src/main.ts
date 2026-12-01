@@ -22,17 +22,24 @@ async function startDemo(panel: InstallPanel): Promise<void> {
   const controlsEl = document.querySelector<HTMLElement>('[data-controls]')!;
   const announce = document.querySelector<HTMLElement>('[data-announce]')!;
 
-  let manifest: Manifest;
-  try {
-    manifest = await getJson<Manifest>('manifest.json');
-  } catch {
+  /** Show the screenshot instead of a demo that can't start. */
+  const showOffline = () => {
     controlsEl.hidden = true;
     termEl.innerHTML = `<p class="demo-offline">The live demo couldn't load. Here's what it looks like:</p>
       <img src="${base}demo.png" alt="tasmiyah output: the Basmala drawn large in Arabic as gold braille-dot art, with its transliteration and English meaning">`;
+  };
+
+  let manifest: Manifest;
+  let mounted: Awaited<ReturnType<typeof mountTerminal>>;
+  try {
+    manifest = await getJson<Manifest>('manifest.json');
+    mounted = await mountTerminal(termEl, manifest, (i) => getJson<PhraseOutputs>(`p${i}.json`));
+  } catch {
+    showOffline();
     return;
   }
+  const { term, runner } = mounted;
 
-  const { term, runner } = await mountTerminal(termEl, manifest, (i) => getJson<PhraseOutputs>(`p${i}.json`));
   const controls = mountControls(controlsEl, manifest.phrases, (line) => void runner.run(line, { typed: true }));
   panel.setPhrases(manifest.phrases);
   document.querySelector('[data-version-note]')!.textContent = `The demo replays output recorded from ${manifest.version.replace('tasmiyah-cli ', 'tasmiyah v')}.`;
