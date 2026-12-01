@@ -110,7 +110,7 @@ main > section { max-width: 82rem; margin: 0 auto; padding: 0 var(--gutter); }
 
 /* ——— Demo: the one loud thing ——— */
 .demo {
-  display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 1.75rem;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem;
   align-items: start; padding-bottom: clamp(3rem, 8vw, 6rem) !important;
 }
 .demo-terminal {
@@ -121,6 +121,8 @@ main > section { max-width: 82rem; margin: 0 auto; padding: 0 var(--gutter); }
 .term-chrome span { width: 11px; height: 11px; border-radius: 50%; background: #2d3038; }
 .xterm .xterm-viewport { scrollbar-width: thin; scrollbar-color: #2d3038 transparent; background: var(--term) !important; }
 .term-hint { margin: 0.75rem 0 0; color: #8b8f98; font-size: var(--s-1); }
+/* The typing hint only makes sense where typing works. */
+.demo-terminal:not([data-mode='interactive']) .term-hint { display: none; }
 .term-hint code { color: var(--term-ink); }
 .demo-offline { color: var(--term-ink); }
 .demo-terminal img { max-width: 100%; border-radius: 8px; }
@@ -262,13 +264,52 @@ legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin-bo
 
 .mobile-only { display: none; }
 
-@media (max-width: 1023px) {
-  .demo { grid-template-columns: 1fr; }
+/* ——— Responsive ———
+   ≥1180px  terminal and controls side by side
+   640–1179 terminal full width, controls in two columns beneath
+   <640     one column, terminal edge to edge                         */
+@media (min-width: 1180px) {
+  .demo { grid-template-columns: minmax(0, 1fr) 23rem; }
+}
+@media (min-width: 640px) and (max-width: 1179px) {
+  .demo-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
+  .phrase-field { grid-row: span 3; }
 }
 @media (max-width: 767px) {
-  .mobile-only { display: block; }
-  .desktop-only { display: none; }
   .site-header nav a:not(:last-child) { display: none; }
-  .demo-terminal { padding: 0.5rem 0.6rem 0.6rem; border-radius: 10px; }
+}
+@media (max-width: 639px) {
+  .lede { font-size: 1.125rem; }
+  .demo-terminal {
+    margin-inline: calc(-1 * var(--gutter)); border-radius: 0; border-inline: 0;
+    padding: 0.5rem 0.35rem 0.6rem;
+  }
+  .term-chrome { padding-inline: 0.4rem; }
   .phrases { max-height: 22rem; }
+  .hero-install .code-block { min-width: 100%; }
+}
+
+/* Stack a phrase's Arabic above its text whenever the list itself is narrow. */
+.phrase-field { container-type: inline-size; }
+@container (max-width: 359px) {
+  .phrase { grid-template-columns: minmax(0, 1fr); }
+  .phrase-ar { grid-column: 1; grid-row: 1; max-width: none; line-height: 1.5; }
+  .phrase-tr { grid-row: 2; }
+  .phrase-en { grid-row: 3; }
+}
+
+/* Touch screens: there's no terminal to install into, and fingers need room. */
+@media (pointer: coarse) {
+  .mobile-only { display: block; }
+  .wordmark, .site-header nav a, .hero-install > a, .faq summary, .paste-help summary {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  .faq summary, .paste-help summary { display: flex; }
+  .copy { min-height: 40px; min-width: 64px; top: 0.25rem; right: 0.25rem; }
+  .code { padding-block: 1.1rem; }
+  .chip span { min-height: 44px; padding-inline: 1rem; }
+  .tabs button { min-height: 44px; padding-inline: 0.8rem; }
+  .random { min-height: 44px; }
+  .toggle { min-height: 44px; }
+  .phrase { min-height: 56px; }
 }
