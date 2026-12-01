@@ -24,7 +24,7 @@ async function startDemo(panel: InstallPanel): Promise<void> {
 
   /** Show the screenshot instead of a demo that can't start. */
   const showOffline = () => {
-    controlsEl.hidden = true;
+    for (const el of document.querySelectorAll<HTMLElement>('[data-demo-option]')) el.hidden = true;
     termEl.innerHTML = `<p class="demo-offline">The live demo couldn't load. Here's what it looks like:</p>
       <img src="${base}demo.png" alt="tasmiyah output: the Basmala drawn large in Arabic as gold braille-dot art, with its transliteration and English meaning">`;
   };

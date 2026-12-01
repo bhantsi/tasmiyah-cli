@@ -11,7 +11,8 @@ import { Runner, terminalScreen } from './runner';
 import { CELL_EM, interactiveTerminal, terminalFontSize } from './layout';
 import type { Manifest, PhraseOutputs } from './data';
 
-const ROWS = 24;
+/** Fits any banner (≤ 11 rows) plus its command, prompt and a little history. */
+const ROWS = 16;
 const READONLY_COLS = 80;
 
 export type MountedTerminal = { term?: Terminal; runner: Runner };

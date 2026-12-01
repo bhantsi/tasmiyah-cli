@@ -33,34 +33,36 @@
     <main>
       <section class="hero" aria-labelledby="hero-title">
         <h1 id="hero-title">Start every terminal with Bismillah.</h1>
-        <p class="lede">A tiny program that greets you with <span lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ</span> — or another phrase you choose — every time you open your terminal. Try it below, then install it in one line.</p>
-        <div class="hero-install" data-hero-install></div>
+        <div class="hero-side">
+          <p class="lede">A tiny program that greets you with <span lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ</span> — or another phrase you choose — every time you open your terminal. Try it below, then install it in one line.</p>
+          <div class="hero-install" data-hero-install></div>
+        </div>
       </section>
 
-      <section class="demo" id="demo" aria-labelledby="demo-title">
+      <section class="demo" id="demo" aria-labelledby="demo-title" data-controls>
         <h2 id="demo-title" class="visually-hidden">Try tasmiyah</h2>
-        <div class="demo-terminal">
-          <div class="term-chrome" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div id="term"></div>
-          <p class="term-hint">Click the terminal and type <code>tasmiyah --help</code>, or pick a phrase.</p>
-          <p class="visually-hidden" aria-live="polite" data-announce></p>
-        </div>
-        <form class="demo-controls" data-controls aria-label="Demo options" onsubmit="return false">
-          <fieldset class="phrase-field">
-            <legend>Phrase</legend>
-            <div class="phrases" data-phrases></div>
-          </fieldset>
+        <div class="demo-toolbar" role="group" aria-label="Demo options" data-demo-option>
           <fieldset>
             <legend>Style</legend>
             <div class="chips" data-styles></div>
-            <label class="toggle"><input type="checkbox" name="translation" /> Add the meaning to minimal (<code>-t</code>)</label>
           </fieldset>
           <fieldset>
             <legend>Theme</legend>
             <div class="chips" data-themes></div>
           </fieldset>
-          <button type="button" class="random" data-random>Show a random phrase</button>
-        </form>
+          <button type="button" class="random" data-random>Random phrase</button>
+          <label class="toggle"><input type="checkbox" name="translation" /> Add the meaning to minimal (<code>-t</code>)</label>
+        </div>
+        <div class="demo-terminal">
+          <div class="term-chrome" aria-hidden="true"><span class="dot-close"></span><span class="dot-min"></span><span class="dot-max"></span></div>
+          <div id="term"></div>
+          <p class="term-hint">Click the terminal and type <code>tasmiyah --help</code>, or pick a phrase.</p>
+          <p class="visually-hidden" aria-live="polite" data-announce></p>
+        </div>
+        <div class="phrase-field" role="radiogroup" aria-labelledby="phrase-label" data-demo-option>
+          <p class="legend" id="phrase-label">Phrase</p>
+          <div class="phrases" data-phrases></div>
+        </div>
       </section>
 
       <section class="install" id="install" aria-labelledby="install-title" data-install-panel>

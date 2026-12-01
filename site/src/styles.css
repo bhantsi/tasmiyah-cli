@@ -4,15 +4,16 @@
   font-display: block;
 }
 
-/* Whitewashed plaster, ink, Iznik-tile green; gold belongs to the terminal. */
+/* Pale sage plaster, ink, Iznik-tile green; gold belongs to the terminal.
+   Light is the default; prefers-color-scheme: dark (below) overrides it. */
 :root {
-  --plaster: #eef1ec;
-  --surface: #f8faf6;
+  --plaster: #e7eee9;
+  --surface: #f6f9f6;
   --ink: #17211e;
   --ink-soft: #4a5752;
   --iznik: #1c6a56;
   --gold-ink: #8a6414;
-  --rule: #cbd3cd;
+  --rule: #c5d1c9;
   --term: #0f1115;
   --term-ink: #e6e1d6;
   --gold: #d4af37;
@@ -110,7 +111,9 @@ main > section { max-width: 82rem; margin: 0 auto; padding: 0 var(--gutter); }
 
 /* ——— Demo: the one loud thing ——— */
 .demo {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 1.75rem;
+  /* Phones: show the output first; the options follow. */
+  grid-template-areas: 'terminal' 'toolbar' 'phrases';
   align-items: start; padding-bottom: clamp(3rem, 8vw, 6rem) !important;
 }
 .demo-terminal {
@@ -118,7 +121,11 @@ main > section { max-width: 82rem; margin: 0 auto; padding: 0 var(--gutter); }
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 30px 60px -30px rgb(14 22 19 / 0.55);
 }
 .term-chrome { display: flex; gap: 7px; padding: 0.35rem 0 0.75rem; }
-.term-chrome span { width: 11px; height: 11px; border-radius: 50%; background: #2d3038; }
+.term-chrome span { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25); }
+/* Window controls, as on a real terminal window. */
+.term-chrome .dot-close { background: #ff5f57; }
+.term-chrome .dot-min { background: #febc2e; }
+.term-chrome .dot-max { background: #28c840; }
 .xterm .xterm-viewport { scrollbar-width: thin; scrollbar-color: #2d3038 transparent; background: var(--term) !important; }
 .term-hint { margin: 0.75rem 0 0; color: #8b8f98; font-size: var(--s-1); }
 /* The typing hint only makes sense where typing works. */
@@ -136,11 +143,13 @@ main > section { max-width: 82rem; margin: 0 auto; padding: 0 var(--gutter); }
 .term-pre .cell { display: inline-block; width: 1ch; text-align: center; }
 
 /* Controls */
-.demo-controls { display: grid; gap: 1.25rem; }
-/* Author display rules beat [hidden]; keep hidden controls hidden. */
-.demo-controls[hidden] { display: none; }
+.demo-toolbar { grid-area: toolbar; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.75rem; }
+.demo-terminal { grid-area: terminal; }
+.phrase-field { grid-area: phrases; margin-top: 0.75rem; }
+/* Author display rules beat [hidden]; keep hidden options hidden. */
+[data-demo-option][hidden] { display: none !important; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin-bottom: 0.5rem; padding: 0; }
+legend, .legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin: 0 0 0.5rem; padding: 0; }
 
 .phrases {
   display: grid; max-height: 25rem; overflow-y: auto; overscroll-behavior: contain;
@@ -161,7 +170,7 @@ legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin-bo
 .phrase-en { color: var(--ink-soft); font-size: var(--s-1); line-height: 1.35; grid-column: 1; grid-row: 2; }
 .phrase-ar {
   grid-column: 2; grid-row: 1 / span 2; align-self: center;
-  font: 600 1.2rem / 1.7 var(--display); color: var(--ink); max-width: 11rem; text-align: right;
+  font: 600 1.05rem / 1.7 var(--display); color: var(--ink); max-width: 9.5rem; text-align: right;
 }
 
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -184,14 +193,14 @@ legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin-bo
 .chip-theme-mono { --swatch: transparent; }
 .chip-theme-mono span::before { box-shadow: 0 0 0 1.5px var(--ink-soft) inset; }
 
-.toggle { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; font-size: var(--s-1); }
-.toggle:has(input:disabled) { color: var(--ink-soft); opacity: 0.7; }
+.toggle { display: flex; align-items: center; gap: 0.5rem; font-size: var(--s-1); }
+.toggle:has(input:disabled) { display: none; }
 
 .random, .copy, .tabs button {
   font: inherit; color: inherit; cursor: pointer;
 }
 .random {
-  justify-self: start; padding: 0.55rem 1rem; border-radius: 8px;
+  padding: 0.4rem 1rem; border-radius: 8px;
   border: 1px solid var(--iznik); background: transparent; color: var(--iznik); font-weight: 700;
 }
 .random:hover { background: var(--surface); }
@@ -270,12 +279,24 @@ legend { font: 600 var(--s-1) / 1 var(--body); color: var(--ink-soft); margin-bo
    ≥1180px  terminal and controls side by side
    640–1179 terminal full width, controls in two columns beneath
    <640     one column, terminal edge to edge                         */
-@media (min-width: 1180px) {
-  .demo { grid-template-columns: minmax(0, 1fr) 23rem; }
+@media (min-width: 640px) {
+  .demo { grid-template-areas: 'toolbar' 'terminal' 'phrases'; }
 }
-@media (min-width: 640px) and (max-width: 1179px) {
-  .demo-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
-  .phrase-field { grid-row: span 3; }
+@media (min-width: 1180px) {
+  /* Headline left, intro and install right: no empty half, demo higher up. */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 3rem; align-items: end; }
+  .hero h1 { margin-bottom: 0; }
+  .lede { margin-bottom: 1.25rem; }
+  /* Options above the terminal; the phrase library runs the full height
+     beside them and scrolls, so nothing sits below the fold. */
+  .demo {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    grid-template-areas: 'toolbar phrases' 'terminal phrases';
+    grid-template-rows: auto 1fr;
+    align-items: stretch;
+  }
+  .phrase-field { margin-top: 0; display: flex; flex-direction: column; min-height: 0; }
+  .phrase-field .phrases { flex: 1 1 0; min-height: 12rem; max-height: none; }
 }
 @media (max-width: 767px) {
   .site-header nav a:not(:last-child) { display: none; }
