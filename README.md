@@ -13,6 +13,10 @@
   <img src="docs/assets/demo.png" alt="tasmiyah-cli output: the Basmala drawn large in Arabic as gold braille-dot art, with its transliteration and English meaning underneath" width="720">
 </p>
 
+<p align="center">
+  <a href="https://bhantsi.github.io/tasmiyah-cli/"><strong>▶ Try it in your browser</strong></a> — every phrase, style and theme, before you install.
+</p>
+
 ---
 
 ## ✨ Overview

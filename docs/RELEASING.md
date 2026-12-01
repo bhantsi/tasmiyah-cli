@@ -38,6 +38,11 @@ Once the tag lands on GitHub, the **Release** workflow:
    `brew install bhantsi/tap/tasmiyah-cli` picks up the new version.
 6. Flips the GitHub Release from draft to public.
 
+When the Release workflow succeeds, the **Site** workflow
+([`.github/workflows/site.yml`](../.github/workflows/site.yml)) re-records
+the [in-browser demo](https://bhantsi.github.io/tasmiyah-cli/) from the new
+release binary and redeploys it — nothing to do by hand.
+
 Verify at the
 [Releases page](https://github.com/bhantsi/tasmiyah-cli/releases).
 
