@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { configPath, configToml, defaultShell, detectOs, installSteps, rcSnippet } from './snippets';
+import { configPath, configToml, defaultShell, detectOs, heroCommand, installSteps, rcSnippet } from './snippets';
 import { DEFAULT_STATE } from '../demo/command';
 import { P } from '../test/fixtures';
 
@@ -59,5 +59,13 @@ describe('configToml', () => {
     expect(configPath('linux')).toBe('~/.config/tasmiyah/config.toml');
     expect(configPath('macos')).toBe('~/Library/Application Support/tasmiyah/config.toml');
     expect(configPath('windows')).toBe('%APPDATA%\\tasmiyah\\config.toml');
+  });
+});
+
+describe('heroCommand', () => {
+  it('Homebrew on macOS', () => expect(heroCommand('macos')).toBe('brew install bhantsi/tap/tasmiyah-cli'));
+  it('cargo elsewhere (one short line)', () => {
+    expect(heroCommand('linux')).toBe('cargo install tasmiyah-cli');
+    expect(heroCommand('windows')).toBe('cargo install tasmiyah-cli');
   });
 });

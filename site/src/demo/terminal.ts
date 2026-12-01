@@ -56,6 +56,8 @@ export async function mountTerminal(
 
   const screen: Screen = { write: (s) => term.write(s), clear: () => term.clear() };
   const runner = new Runner(screen, load, manifest, { cols: () => term.cols, typeDelayMs });
+  // Tab moves focus on, as everywhere else on the page — no keyboard trap.
+  term.attachCustomKeyEventHandler((e) => e.key !== 'Tab');
   term.onData((d) => void runner.input(d));
   term.textarea?.setAttribute('aria-label', 'tasmiyah demo terminal — type a tasmiyah command and press Enter');
   runner.prompt();

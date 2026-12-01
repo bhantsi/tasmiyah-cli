@@ -102,3 +102,8 @@ export function configToml(state: DemoState, phrases: PhraseMeta[]): string {
   if (state.style === 'minimal' && state.translation) lines.push('translation = true');
   return lines.map((l) => `${l}\n`).join('');
 }
+
+/** The single short command for the hero; full options live in the panel. */
+export function heroCommand(os: Os): string {
+  return os === 'macos' ? BREW.code! : CARGO.code!;
+}

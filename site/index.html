@@ -4,57 +4,130 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>tasmiyah — start every terminal with Bismillah</title>
+    <meta name="description" content="A tiny, fast program that greets you with Bismillah — or another phrase you choose — every time you open your terminal. Try it in your browser before you install." />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:title" content="tasmiyah — start every terminal with Bismillah" />
+    <meta property="og:description" content="Try the terminal greeting in your browser, then install it in one line." />
+    <meta property="og:image" content="https://bhantsi.github.io/tasmiyah-cli/demo.png" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <a class="skip" href="#demo">Skip to the demo</a>
+    <header class="site-header">
+      <a class="wordmark" href="./" aria-label="tasmiyah home">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M21 5a12 12 0 1 0 6 20 10 10 0 1 1-6-20z" /></svg>
+        tasmiyah
+      </a>
+      <nav aria-label="Project links">
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/bhantsi/tasmiyah-cli">GitHub</a>
+      </nav>
+    </header>
+
     <main>
-      <section class="demo" aria-labelledby="demo-title">
-        <h2 id="demo-title" class="visually-hidden">Try it</h2>
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">Start every terminal with Bismillah.</h1>
+        <p class="lede">A tiny program that greets you with <span lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ</span> — or another phrase you choose — every time you open your terminal. Try it below, then install it in one line.</p>
+        <div class="hero-install" data-hero-install></div>
+      </section>
+
+      <section class="demo" id="demo" aria-labelledby="demo-title">
+        <h2 id="demo-title" class="visually-hidden">Try tasmiyah</h2>
         <div class="demo-terminal">
           <div class="term-chrome" aria-hidden="true"><span></span><span></span><span></span></div>
           <div id="term"></div>
+          <p class="term-hint desktop-only">Click the terminal and type <code>tasmiyah --help</code>, or pick a phrase.</p>
           <p class="visually-hidden" aria-live="polite" data-announce></p>
         </div>
         <form class="demo-controls" data-controls aria-label="Demo options" onsubmit="return false">
-          <fieldset>
+          <fieldset class="phrase-field">
             <legend>Phrase</legend>
             <div class="phrases" data-phrases></div>
           </fieldset>
           <fieldset>
             <legend>Style</legend>
             <div class="chips" data-styles></div>
-            <label class="toggle"><input type="checkbox" name="translation" /> Show meaning in minimal (<code>-t</code>)</label>
+            <label class="toggle"><input type="checkbox" name="translation" /> Add the meaning to minimal (<code>-t</code>)</label>
           </fieldset>
           <fieldset>
             <legend>Theme</legend>
             <div class="chips" data-themes></div>
           </fieldset>
-          <button type="button" class="random" data-random>🎲 Random phrase</button>
+          <button type="button" class="random" data-random>Show a random phrase</button>
         </form>
       </section>
-      <section class="install" aria-labelledby="install-title" data-install-panel>
+
+      <section class="install" id="install" aria-labelledby="install-title" data-install-panel>
         <h2 id="install-title">Make it yours</h2>
-        <p class="mobile-only install-mobile-note">Open this page on your computer to install — tasmiyah runs in your terminal.</p>
-        <div class="install-grid">
-          <div class="install-col">
-            <h3><span class="num">1</span> Install</h3>
+        <p class="section-lede">Three steps: install it, have it greet every new terminal, and keep the look you picked above.</p>
+        <p class="mobile-only install-mobile-note">tasmiyah runs in a terminal, so open this page on your computer to install it.</p>
+        <ol class="install-grid">
+          <li class="install-col">
+            <h3>Install</h3>
             <div data-install></div>
-          </div>
-          <div class="install-col">
-            <h3><span class="num">2</span> Greet every new terminal</h3>
+          </li>
+          <li class="install-col">
+            <h3>Greet every new terminal</h3>
             <div data-rc></div>
             <details class="paste-help">
               <summary>Where do I paste this?</summary>
-              <p>That file runs every time you open a terminal. Open it in any text editor (create it if it doesn't exist), paste the lines at the end, save, and open a new terminal window.</p>
+              <p>That file runs each time you open a terminal. Open it in any text editor (create it if it doesn't exist), paste the lines at the end, save, and open a new terminal window.</p>
               <p>On Windows, run <code>notepad $PROFILE</code> in PowerShell to open it.</p>
             </details>
-          </div>
-          <div class="install-col">
-            <h3><span class="num">3</span> Keep your favourite look</h3>
+          </li>
+          <li class="install-col">
+            <h3>Keep your favourite look</h3>
             <div data-config></div>
-          </div>
-        </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="features" aria-labelledby="features-title">
+        <h2 id="features-title">Small on purpose</h2>
+        <dl class="feature-list">
+          <div><dt>Instant</dt><dd>A single static binary that starts in about 1–5 ms, so your shell opens as fast as before.</dd></div>
+          <div><dt>Twelve phrases</dt><dd>The Basmala, Alhamdulillah, SubhanAllah, Allahu Akbar and more, each drawn large in Arabic with its transliteration and meaning.</dd></div>
+          <div><dt>Your look</dt><dd>Three layouts and four colour themes, plus per-element colours in a config file.</dd></div>
+          <div><dt>Everywhere you work</dt><dd>Linux, macOS and Windows, in bash, zsh, fish, PowerShell and Nushell.</dd></div>
+          <div><dt>Arabic that renders</dt><dd>Pre-shapes the Arabic for terminals that can't, and <code>tasmiyah doctor</code> diagnoses the rest.</dd></div>
+          <div><dt>Script-safe</dt><dd>Turns colours off in pipes and respects <code>NO_COLOR</code> and <code>TERM=dumb</code>.</dd></div>
+        </dl>
+      </section>
+
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>What's a terminal greeting?</summary>
+          <p>Developers spend much of their day in a terminal — the text window where you type commands. A greeting is a short message it prints whenever a new one opens. tasmiyah makes that message Bismillah, so each session starts with His name.</p>
+        </details>
+        <details>
+          <summary>The Arabic looks broken in my terminal</summary>
+          <p>Run <code>tasmiyah doctor</code>. It checks your terminal and fonts and tells you exactly what to change. The <a href="https://github.com/bhantsi/tasmiyah-cli/blob/main/docs/USER_GUIDE.md#-troubleshooting">troubleshooting guide</a> covers missing fonts, reversed letters and shifted columns.</p>
+        </details>
+        <details>
+          <summary>Does it slow my shell down?</summary>
+          <p>No. It starts in a few milliseconds. Once a day it checks crates.io for a new version and prints a one-line notice if there is one; set <code>NO_UPDATE_NOTIFIER=1</code> to turn that off.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall it?</summary>
+          <p>Remove the line you added to your shell's startup file, then uninstall with the tool you used: <code>brew uninstall tasmiyah-cli</code>, <code>cargo uninstall tasmiyah-cli</code>, or delete the <code>tasmiyah</code> binary you downloaded.</p>
+        </details>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <p>Free and open source under the MIT licence. <a href="https://github.com/bhantsi/tasmiyah-cli">Source on GitHub</a>, <a href="https://crates.io/crates/tasmiyah-cli">package on crates.io</a>.</p>
+      <p class="muted" data-version-note>The demo replays output recorded from the latest release.</p>
+    </footer>
+
+    <noscript>
+      <div class="noscript">
+        <img src="./demo.png" alt="tasmiyah output: the Basmala drawn large in Arabic as gold braille-dot art, with its transliteration and English meaning" />
+        <p>Install with <code>brew install bhantsi/tap/tasmiyah-cli</code> or <code>cargo install tasmiyah-cli</code>.</p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
