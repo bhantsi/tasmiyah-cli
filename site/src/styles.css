@@ -28,3 +28,15 @@ body { margin: 0; font-family: system-ui, sans-serif; }
   unicode-bidi: bidi-override; direction: ltr;
 }
 .term-pre .cell { display: inline-block; width: 1ch; text-align: center; }
+.install { padding: 1.5rem; }
+.install-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.75rem; }
+.tabs [aria-selected='true'] { font-weight: 700; }
+.code-block { position: relative; }
+.code { margin: 0; padding: 0.75rem 4.5rem 0.75rem 0.75rem; overflow-x: auto; background: #0f1115; color: #e6e1d6; border-radius: 8px; }
+.copy { position: absolute; top: 0.4rem; right: 0.4rem; }
+.mobile-only { display: none; }
+@media (max-width: 767px) {
+  .install-grid { grid-template-columns: 1fr; }
+  .mobile-only { display: block; }
+}

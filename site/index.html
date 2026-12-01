@@ -31,6 +31,29 @@
           <button type="button" class="random" data-random>🎲 Random phrase</button>
         </form>
       </section>
+      <section class="install" aria-labelledby="install-title" data-install-panel>
+        <h2 id="install-title">Make it yours</h2>
+        <p class="mobile-only install-mobile-note">Open this page on your computer to install — tasmiyah runs in your terminal.</p>
+        <div class="install-grid">
+          <div class="install-col">
+            <h3><span class="num">1</span> Install</h3>
+            <div data-install></div>
+          </div>
+          <div class="install-col">
+            <h3><span class="num">2</span> Greet every new terminal</h3>
+            <div data-rc></div>
+            <details class="paste-help">
+              <summary>Where do I paste this?</summary>
+              <p>That file runs every time you open a terminal. Open it in any text editor (create it if it doesn't exist), paste the lines at the end, save, and open a new terminal window.</p>
+              <p>On Windows, run <code>notepad $PROFILE</code> in PowerShell to open it.</p>
+            </details>
+          </div>
+          <div class="install-col">
+            <h3><span class="num">3</span> Keep your favourite look</h3>
+            <div data-config></div>
+          </div>
+        </div>
+      </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

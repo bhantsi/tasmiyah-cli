@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { configPath, configToml, defaultShell, detectOs, installSteps, rcSnippet } from './snippets';
+import { DEFAULT_STATE } from '../demo/command';
+import { P } from '../test/fixtures';
+
+describe('detectOs', () => {
+  it('macOS', () => expect(detectOs('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)')).toBe('macos'));
+  it('Windows', () => expect(detectOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows'));
+  it('Linux', () => expect(detectOs('Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux'));
+  it('defaults to Linux', () => expect(detectOs('')).toBe('linux'));
+  it('iPhone counts as macOS (Homebrew instructions)', () =>
+    expect(detectOs('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe('macos'));
+});
+
+describe('installSteps (verbatim from README)', () => {
+  it('macOS leads with Homebrew', () => expect(installSteps('macos')[0].code).toBe('brew install bhantsi/tap/tasmiyah-cli'));
+  it('Linux offers the static musl build', () =>
+    expect(installSteps('linux').map((s) => s.code).join('\n')).toContain(
+      'curl -L https://github.com/bhantsi/tasmiyah-cli/releases/latest/download/tasmiyah-x86_64-unknown-linux-musl.tar.gz \\\n  | tar -xz\nsudo install -m 755 tasmiyah /usr/local/bin/tasmiyah',
+    ));
+  it('Windows links the release zip', () =>
+    expect(installSteps('windows')[0].href).toBe(
+      'https://github.com/bhantsi/tasmiyah-cli/releases/latest/download/tasmiyah-x86_64-pc-windows-msvc.zip',
+    ));
+  it('every OS ends with cargo', () => {
+    for (const os of ['macos', 'linux', 'windows'] as const)
+      expect(installSteps(os).at(-1)).toMatchObject({ title: 'If you have Rust', code: 'cargo install tasmiyah-cli' });
+  });
+});
+
+describe('rcSnippet (verbatim from USER_GUIDE § Shell Integration)', () => {
+  it('fish', () => expect(rcSnippet('fish')).toEqual({ file: '~/.config/fish/config.fish', code: 'if type -q tasmiyah\n    tasmiyah\nend' }));
+  it('zsh', () =>
+    expect(rcSnippet('zsh')).toEqual({
+      file: '~/.zshrc',
+      code: 'if [ -x "$HOME/.cargo/bin/tasmiyah" ]; then "$HOME/.cargo/bin/tasmiyah"\nelif command -v tasmiyah >/dev/null 2>&1; then tasmiyah; fi',
+    }));
+  it('powershell', () =>
+    expect(rcSnippet('powershell')).toEqual({ file: '$PROFILE', code: 'if (Get-Command tasmiyah -ErrorAction SilentlyContinue) {\n    tasmiyah\n}' }));
+  it('nushell', () => expect(rcSnippet('nushell').code).toBe('if (which tasmiyah | is-not-empty) { tasmiyah }'));
+  it('default shell per OS', () => {
+    expect(defaultShell('macos')).toBe('zsh');
+    expect(defaultShell('linux')).toBe('bash');
+    expect(defaultShell('windows')).toBe('powershell');
+  });
+});
+
+describe('configToml', () => {
+  it('is empty for the defaults', () => expect(configToml(DEFAULT_STATE, P)).toBe(''));
+  it('emits only non-default keys, in order', () =>
+    expect(configToml({ phrase: 1, style: 'classic', theme: 'ocean', translation: false }, P)).toBe(
+      'style = "classic"\ntheme = "ocean"\nphrase = "alhamdulillah"\n',
+    ));
+  it('translation only counts for minimal', () => {
+    expect(configToml({ ...DEFAULT_STATE, style: 'minimal', translation: true }, P)).toBe('style = "minimal"\ntranslation = true\n');
+    expect(configToml({ ...DEFAULT_STATE, translation: true }, P)).toBe('');
+  });
+  it('config file location per OS', () => {
+    expect(configPath('linux')).toBe('~/.config/tasmiyah/config.toml');
+    expect(configPath('macos')).toBe('~/Library/Application Support/tasmiyah/config.toml');
+    expect(configPath('windows')).toBe('%APPDATA%\\tasmiyah\\config.toml');
+  });
+});
