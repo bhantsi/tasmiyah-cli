@@ -37,6 +37,10 @@ tasmiyah
 You'll see the Basmala drawn large in Arabic (braille-dot art) in gold,
 with its transliteration and English meaning beneath it.
 
+That first interactive run also adds a small managed block to your
+shell's startup file, so the **next** terminal greets you automatically
+with no extra typing. Remove it any time with `tasmiyah uninstall`.
+
 Prefer the original v0.1 unicode-box layout? Pass `--style classic`:
 
 ```bash
@@ -270,6 +274,29 @@ tasmiyah --random
 
 Run `tasmiyah` automatically every time you open a new shell session.
 
+The quickest way is to let `tasmiyah` edit the file for you:
+
+```bash
+tasmiyah install          # detect your shell and add a managed block
+tasmiyah install --print  # print the snippet without writing anything
+tasmiyah uninstall        # remove the block again
+```
+
+The **first interactive run** of `tasmiyah` already does this, so a
+fresh install greets you on the next terminal with no extra command.
+Set `TASMIYAH_NO_AUTO_INSTALL=1` to opt out. The installer detects
+zsh, bash, fish, PowerShell and Nushell from `$SHELL`; override the
+choice with `--shell zsh|bash|fish|powershell|nushell`, or point it at a
+specific file with `--rc /path/to/rc`. Add `--dry-run` to preview the
+change.
+
+The block is wrapped in `# >>> tasmiyah >>>` / `# <<< tasmiyah <<<`
+markers, so re-running `install` never adds a second copy and
+`uninstall` removes exactly that block without touching the rest of the
+file.
+
+Prefer to edit the file yourself? Pick your shell below.
+
 The `command -v` / `Get-Command` / `type -q` / `which` guard means:
 *if `tasmiyah` isn't installed, fail silently* instead of printing a
 confusing "command not found" on every login. (The bash/zsh snippets
@@ -362,6 +389,7 @@ tasmiyah --random
 | `TASMIYAH_FONT` | Override font detection. Set to `nerd` (or `nerd-font`) to force Nerd-Font layout, or `standard` to force the plain layout. Lower precedence than `--font`. |
 | `TASMIYAH_COLS` / `TASMIYAH_ROWS` | Override the detected terminal size (columns/rows). Mainly useful for tests, screenshots, and demos. |
 | `TASMIYAH_CONFIG` | Full path to a config TOML file; overrides the default config location (e.g. for testing or dotfiles). |
+| `TASMIYAH_NO_AUTO_INSTALL` | If set to **any** value, the first interactive run will **not** add the greeting to your shell rc file. |
 | `NO_UPDATE_NOTIFIER` | If set to **any** value, suppresses the "a new release is available" footer. See [Upgrade](#-upgrade). |
 | `CI` | If set (most CI systems set this automatically), also suppresses the update-check footer. |
 
@@ -824,8 +852,15 @@ brew uninstall tasmiyah-cli
 brew untap bhantsi/tap          # optional: remove the tap too
 ```
 
-Don't forget to also remove the `tasmiyah` line from your shell rc file
-(`~/.bashrc`, `~/.zshrc`, `~/.config/fish/config.fish`, or `$PROFILE`).
+Don't forget to remove the greeting from your shell rc file — the block
+`tasmiyah` added is removed with:
+
+```bash
+tasmiyah uninstall
+```
+
+(Or delete the `# >>> tasmiyah >>>` … `# <<< tasmiyah <<<` block by
+hand.)
 
 ---
 

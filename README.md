@@ -43,6 +43,7 @@ time you open your terminal.
 - 🌈 **Themes** — gold, ocean, rose, or mono palettes, plus per-element custom colors.
 - 🔤 **Arabic that just works** — pre-shapes the Arabic for terminals without BiDi (Alacritty, kitty, WezTerm, …); control it with `--arabic auto|native|shaped`.
 - ⚙️ **Config file** — set your style, theme, and colors once in `~/.config/tasmiyah/config.toml`.
+- 🪄 **Zero-setup greeting** — the first run installs a managed shell hook, so every new terminal greets you; `tasmiyah uninstall` removes it.
 - 🧩 **Cross-platform** — Linux, macOS (Apple Silicon + Intel), and Windows.
 - 🚦 **Script-safe** — auto-detects pipes and disables colors; honors `NO_COLOR` and `TERM=dumb`.
 
@@ -116,10 +117,22 @@ phrase = "alhamdulillah"
 border = "#d4af37"
 ```
 
-Add one line to your shell rc to greet you on every new session:
+Greet every new terminal automatically. The **first interactive run**
+adds a small managed block to your shell's startup file, so the next
+terminal shows Bismillah with no further typing. You can also run it
+explicitly (and pick a shell or rc file):
 
 ```bash
-# ~/.bashrc, ~/.zshrc, etc.
+tasmiyah install          # detect zsh / bash / fish / PowerShell / Nushell
+tasmiyah install --print  # show the snippet without writing anything
+tasmiyah uninstall        # remove the managed block
+```
+
+The first-run setup is skipped in scripts/CI and when
+`TASMIYAH_NO_AUTO_INSTALL` is set. Prefer editing the file yourself?
+Add this line to `~/.bashrc`, `~/.zshrc`, etc.:
+
+```bash
 if [ -x "$HOME/.cargo/bin/tasmiyah" ]; then "$HOME/.cargo/bin/tasmiyah"
 elif command -v tasmiyah >/dev/null 2>&1; then tasmiyah; fi
 ```

@@ -14,7 +14,6 @@ use tasmiyah_cli::phrases::{LookupError, Phrase};
 use tasmiyah_cli::theme::ThemePreset;
 
 fn main() -> io::Result<()> {
-    let cfg = config::Config::load();
     let mut args = Args::parse();
 
     // `--list` prints the phrase table and exits before any rendering
@@ -26,7 +25,37 @@ fn main() -> io::Result<()> {
         };
     }
 
+    // `install` / `uninstall` only touch the shell rc file and exit.
+    if let Some(Command::Install {
+        shell,
+        rc,
+        print,
+        dry_run,
+    }) = &args.command
+    {
+        let result = tasmiyah_cli::setup::run_install(
+            &mut io::stdout().lock(),
+            *shell,
+            rc.as_deref(),
+            *print,
+            *dry_run,
+        );
+        return match result {
+            Err(e) if e.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+            r => r,
+        };
+    }
+    if let Some(Command::Uninstall { shell, rc }) = &args.command {
+        let result =
+            tasmiyah_cli::setup::run_uninstall(&mut io::stdout().lock(), *shell, rc.as_deref());
+        return match result {
+            Err(e) if e.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+            r => r,
+        };
+    }
+
     // Resolve the effective style: CLI > TASMIYAH_STYLE > config > centered.
+    let cfg = config::Config::load();
     let style = resolve_style(&args, &cfg);
     args.style = Some(style);
 
@@ -89,6 +118,21 @@ fn main() -> io::Result<()> {
         phrase
     };
     banner::render(&args, &theme, font, phrase_index, phrase)?;
+
+    // First interactive run: hook the greeting into the shell rc so the
+    // *next* terminal greets automatically. Skipped in pipes/CI and when
+    // the user opted out (`TASMIYAH_NO_AUTO_INSTALL`) or it is already
+    // installed.
+    if io::stdout().is_terminal() {
+        if let Some(path) = tasmiyah_cli::setup::auto_install() {
+            eprintln!(
+                "tasmiyah: greeting added to {} — open a new terminal to see it",
+                path.display()
+            );
+            eprintln!("  (undo with `tasmiyah uninstall`)");
+        }
+    }
+
     // Non-fatal, daily-cached check for a newer release on crates.io.
     // All gating (TTY, opt-out env vars, error swallowing) lives in
     // `update::notify` so `main` stays a straight pipeline.
