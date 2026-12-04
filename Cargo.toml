@@ -1,6 +1,6 @@
 [package]
 name = "tasmiyah-cli"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 rust-version = "1.82"
 authors = ["Hamza"]
@@ -11,8 +11,8 @@ readme = "README.md"
 keywords = ["cli", "islamic", "bismillah", "terminal", "greeting"]
 categories = ["command-line-utilities"]
 default-run = "tasmiyah"
-# The generator-only font is not needed by crates.io consumers.
-exclude = ["assets/fonts/*.ttf", ".superpowers/", "src/bin/gen.rs", "src/bin/gen/"]
+# The generator-only font and the landing-page site are not needed by crates.io consumers.
+exclude = ["assets/fonts/*.ttf", ".superpowers/", "src/bin/gen.rs", "src/bin/gen/", "site/"]
 
 # The binary users will invoke from their shell. `default-run` keeps a
 # bare `cargo run` working now that the crate also ships the `gen` bin.
