@@ -5,6 +5,8 @@
 //! tiny — `env!("CARGO_BIN_EXE_tasmiyah")` is the official Cargo-supplied
 //! path to the compiled binary inside an integration test.
 
+use std::fs;
+use std::path::PathBuf;
 use std::process::Command;
 
 /// The binary isolated from the developer's environment, so tests are
@@ -855,4 +857,118 @@ fn minimal_default_is_arabic_only() {
     assert_eq!(code, 0);
     let n = stdout.lines().filter(|l| !l.trim().is_empty()).count();
     assert_eq!(n, 1, "minimal default should be 1 line:\n{stdout}");
+}
+
+// ---------------------------------------------------------------------------
+// `install` / `uninstall` shell integration
+// ---------------------------------------------------------------------------
+
+const BLOCK_START: &str = "# >>> tasmiyah >>>";
+const BLOCK_END: &str = "# <<< tasmiyah <<<";
+
+fn temp_rc(tag: &str) -> PathBuf {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!(
+        "tasmiyah-test-{tag}-{}-{nanos}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&dir).unwrap();
+    dir.join(".zshrc")
+}
+
+#[test]
+fn install_writes_managed_block_and_is_idempotent() {
+    let rc = temp_rc("install");
+    fs::write(&rc, "export EDITOR=vim\n").unwrap();
+    let rc_arg = rc.to_str().unwrap();
+
+    let (stdout, stderr, code) = run(&["install", "--shell", "zsh", "--rc", rc_arg]);
+    assert_eq!(code, 0, "install failed: {stderr}");
+    assert!(stdout.contains("installed"), "unexpected output: {stdout}");
+
+    let contents = fs::read_to_string(&rc).unwrap();
+    assert!(contents.starts_with("export EDITOR=vim\n"));
+    assert_eq!(
+        contents.matches(BLOCK_START).count(),
+        1,
+        "expected exactly one block:\n{contents}"
+    );
+    assert!(contents.contains(BLOCK_END));
+
+    // Running it again must not duplicate the block.
+    let (_stdout, _stderr, code) = run(&["install", "--shell", "zsh", "--rc", rc_arg]);
+    assert_eq!(code, 0);
+    let contents_again = fs::read_to_string(&rc).unwrap();
+    assert_eq!(contents, contents_again, "install must be idempotent");
+}
+
+#[test]
+fn install_with_rc_but_no_shell_infers_from_path() {
+    let rc = temp_rc("infer");
+    fs::write(&rc, "").unwrap();
+    let (stdout, stderr, code) = run(&["install", "--rc", rc.to_str().unwrap()]);
+    assert_eq!(code, 0, "install failed: {stderr}");
+    assert!(stdout.contains("installed"));
+    let contents = fs::read_to_string(&rc).unwrap();
+    assert!(contents.contains("command -v tasmiyah"), "{contents}");
+}
+
+#[test]
+fn install_print_writes_nothing() {
+    let (stdout, _stderr, code) = run(&["install", "--shell", "fish", "--print"]);
+    assert_eq!(code, 0);
+    assert!(stdout.contains(BLOCK_START));
+    assert!(stdout.contains("status is-interactive"));
+    assert!(stdout.contains(BLOCK_END));
+}
+
+#[test]
+fn install_dry_run_does_not_touch_the_file() {
+    let rc = temp_rc("dry-run");
+    fs::write(&rc, "keep me\n").unwrap();
+    let (stdout, _stderr, code) = run(&[
+        "install",
+        "--shell",
+        "zsh",
+        "--rc",
+        rc.to_str().unwrap(),
+        "--dry-run",
+    ]);
+    assert_eq!(code, 0);
+    assert!(stdout.contains("would add"));
+    assert_eq!(fs::read_to_string(&rc).unwrap(), "keep me\n");
+}
+
+#[test]
+fn uninstall_removes_only_the_managed_block() {
+    let rc = temp_rc("uninstall");
+    let original = "export EDITOR=vim\n";
+    fs::write(&rc, original).unwrap();
+    let rc_arg = rc.to_str().unwrap();
+
+    let (_stdout, _stderr, code) = run(&["install", "--shell", "zsh", "--rc", rc_arg]);
+    assert_eq!(code, 0);
+
+    let (stdout, stderr, code) = run(&["uninstall", "--shell", "zsh", "--rc", rc_arg]);
+    assert_eq!(code, 0, "uninstall failed: {stderr}");
+    assert!(stdout.contains("removed"), "unexpected output: {stdout}");
+    assert_eq!(fs::read_to_string(&rc).unwrap(), original);
+
+    // A second uninstall is a harmless no-op.
+    let (_stdout, _stderr, code) = run(&["uninstall", "--shell", "zsh", "--rc", rc_arg]);
+    assert_eq!(code, 0);
+}
+
+#[test]
+fn uninstall_without_a_block_succeeds() {
+    let rc = temp_rc("uninstall-none");
+    fs::write(&rc, "echo hi\n").unwrap();
+    let (stdout, _stderr, code) =
+        run(&["uninstall", "--shell", "zsh", "--rc", rc.to_str().unwrap()]);
+    assert_eq!(code, 0);
+    assert!(stdout.contains("no shell greeting block"));
+    assert_eq!(fs::read_to_string(&rc).unwrap(), "echo hi\n");
 }

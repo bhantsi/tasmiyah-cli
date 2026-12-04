@@ -4,6 +4,7 @@
 //! pulled straight from `Cargo.toml` metadata.
 
 use clap::{Parser, Subcommand, ValueEnum};
+use std::path::PathBuf;
 
 /// A beautiful, fast terminal greeting that prints Bismillah and Islamic phrases.
 #[derive(Parser, Debug)]
@@ -84,6 +85,56 @@ pub enum Command {
         #[arg(long, value_name = "FAMILY")]
         font_family: Option<String>,
     },
+
+    /// Greet you in every new terminal: add a small managed block to your
+    /// shell's startup file. The first interactive run does this
+    /// automatically; this command is for running it explicitly (or for
+    /// choosing another shell/rc file).
+    Install {
+        /// Shell whose startup file to edit. Defaults to `$SHELL`.
+        #[arg(long, value_enum)]
+        shell: Option<ShellKind>,
+
+        /// Write to this rc file instead of the shell's default location.
+        #[arg(long, value_name = "PATH")]
+        rc: Option<PathBuf>,
+
+        /// Print the startup snippet instead of writing any file.
+        #[arg(long)]
+        print: bool,
+
+        /// Show what would be written without changing the file.
+        #[arg(long)]
+        dry_run: bool,
+    },
+
+    /// Stop greeting you in new terminals by removing the managed block
+    /// from your shell's startup file.
+    Uninstall {
+        /// Shell whose startup file to edit. Defaults to `$SHELL`.
+        #[arg(long, value_enum)]
+        shell: Option<ShellKind>,
+
+        /// Remove the block from this rc file instead of the default one.
+        #[arg(long, value_name = "PATH")]
+        rc: Option<PathBuf>,
+    },
+}
+
+/// Supported shells for `install` / `uninstall`.
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShellKind {
+    /// Bourne-again shell (`~/.bashrc`, or `~/.bash_profile` on macOS).
+    Bash,
+    /// Z shell (`~/.zshrc`, honoring `$ZDOTDIR`).
+    Zsh,
+    /// Friendly interactive shell (`~/.config/fish/config.fish`).
+    Fish,
+    /// PowerShell (`$PROFILE`).
+    #[value(alias = "pwsh")]
+    Powershell,
+    /// Nushell (`~/.config/nushell/config.nu`).
+    Nushell,
 }
 
 /// One of three banner layouts the renderer supports.
